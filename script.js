@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Simulate successful form submission
             formAlert.className = 'form-alert success';
-            formAlert.textContent = 'Thank you, ' + name + '! Your message has been sent successfully to Jay Internet Center support. We will get back to you shortly.';
+            formAlert.textContent = 'Thank you, ' + name + '! Your message has been sent successfully to Jay Internet Center (Prop. Vijay Kumar Bharti) support. We will get back to you shortly.';
             formAlert.style.display = 'block';
 
             contactForm.reset();

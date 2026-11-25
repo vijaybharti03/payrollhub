@@ -2,13 +2,14 @@
 
 Official website for **Payroll Hub** — Worker Advance, Site Attendance & Payroll Management System.
 
-Developed and operated by **Jay Internet Center** (Govt. of India Registered MSME Enterprise).
+Developed and operated by **Jay Internet Center** (Proprietor: **Vijay Kumar Bharti**, Govt. of India Registered MSME Enterprise).
 
 ---
 
 ## 🏢 Enterprise Information
 
 - **Enterprise Name**: Jay Internet Center
+- **Proprietor / Owner**: Vijay Kumar Bharti
 - **Udyam Registration No.**: `UDYAM-CG-13-0004087` (Micro Enterprise - Services)
 - **NIC Code**: 62099 - Other Information Technology and Computer Service Activities
 - **Incorp. Date**: May 1, 2021
