@@ -3,467 +3,512 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Employee Portal — Payroll Hub</title>
-    <meta name="description" content="Payroll Hub employee portal: sign in with your Gate Pass No. to check profile, advances, attendance, and download wage slips.">
+    <title>Payroll Hub — Employee Portal</title>
+    <meta name="description" content="Payroll Hub employee portal: matches the Android app experience for profile, advances, attendance, and wage slips.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0066cc">
     <link rel="icon" type="image/png" href="../logo.png">
     <link rel="apple-touch-icon" href="../logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-    <!-- Initial Auth Boot Loader -->
+    <!-- Boot Loader -->
     <div id="bootLoader" class="boot-loader">
         <div class="spinner"></div>
-        <p>Opening your portal...</p>
+        <p>Loading Payroll Hub...</p>
     </div>
 
-    <!-- Toast Feedback -->
+    <!-- Toast -->
     <div id="toastBanner" class="toast hidden no-print" role="status" aria-live="polite"></div>
 
-    <!-- LOGIN VIEW -->
-    <main id="loginView" class="auth-shell hidden">
-        <div class="auth-card">
-            <a href="../index.html" class="back-link">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-                Back to Payroll Hub
-            </a>
-
-            <div class="auth-brand">
-                <img src="../logo.png" alt="Payroll Hub Logo" class="brand-logo">
-                <div>
-                    <h1>Payroll<span>Hub</span></h1>
-                    <span class="role-pill">EMPLOYEE SELF-SERVICE</span>
+    <!-- ================================================================ -->
+    <!-- SCREEN 1: LOGIN (matches MainActivity.kt)                        -->
+    <!-- ================================================================ -->
+    <div id="loginView" class="screen hidden">
+        <header class="appbar no-print">
+            <div class="appbar-inner">
+                <div class="appbar-left">
+                    <span class="appbar-title">Payroll Hub</span>
+                    <span class="appbar-dot-sub">&bull; Portal Login</span>
+                </div>
+                <div class="appbar-actions">
+                    <button type="button" class="icon-btn" data-action="toggle-theme" aria-label="Switch theme" title="Switch theme"></button>
                 </div>
             </div>
+        </header>
 
-            <h2 class="auth-title">Welcome Back</h2>
-            <p class="auth-subtitle">Enter your <strong>Gate Pass No.</strong> (or full email) and password to see your salary, attendance, and advances.</p>
-
-            <div id="loginError" class="alert alert-error hidden" role="alert"></div>
-
-            <form id="loginForm" novalidate>
-                <div class="field">
-                    <label for="loginEmail">Gate Pass No. / Email</label>
-                    <div class="input-icon-wrap">
-                        <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>
-                        <input
-                            type="text"
-                            id="loginEmail"
-                            name="username"
-                            autocomplete="username"
-                            autocapitalize="none"
-                            autocorrect="off"
-                            spellcheck="false"
-                            inputmode="text"
-                            placeholder="e.g. GP1024 or 12345"
-                            required
-                        >
-                    </div>
-                    <div class="domain-helper">
-                        <span id="emailPreviewText" class="email-preview">Using domain: <strong id="activeDomainBadge">@ap.com</strong></span>
-                        <button type="button" id="toggleDomainEditorBtn" class="text-link-btn">Change</button>
-                    </div>
-                    <div id="domainEditorRow" class="domain-editor hidden">
-                        <input type="text" id="domainInput" placeholder="@ap.com" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Company email domain">
-                        <button type="button" id="saveDomainBtn" class="btn btn-outline btn-sm">Apply</button>
-                    </div>
+        <main class="login-body">
+            <div class="m3-card login-card">
+                <div class="login-logo-box">
+                    <img src="../logo.png" alt="Payroll Hub Logo">
                 </div>
 
-                <div class="field">
-                    <label for="loginPassword">Password</label>
-                    <div class="input-icon-wrap password-wrap">
-                        <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        <input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Enter your password" required>
-                        <button type="button" class="icon-toggle" data-toggle-pwd="loginPassword" aria-label="Show password">Show</button>
+                <h1 class="login-title">Welcome Back</h1>
+                <p class="login-subtitle">Sign in to access your dashboard</p>
+
+                <div id="loginError" class="alert alert-error hidden" role="alert"></div>
+
+                <form id="loginForm" class="login-form" novalidate>
+                    <div class="outlined-field">
+                        <label for="loginEmail">Gate Pass No. / Email</label>
+                        <div class="outlined-input-box">
+                            <span class="field-icon-lead">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>
+                            </span>
+                            <input
+                                type="text"
+                                id="loginEmail"
+                                name="username"
+                                autocomplete="username"
+                                autocapitalize="none"
+                                autocorrect="off"
+                                spellcheck="false"
+                                inputmode="text"
+                                placeholder="e.g. GP1024 or 12345"
+                                required
+                            >
+                        </div>
+                        <div class="domain-helper">
+                            <span id="emailPreviewText">Using domain: <strong id="activeDomainBadge">@ap.com</strong></span>
+                            <button type="button" id="toggleDomainEditorBtn" class="text-btn-sm">Change</button>
+                        </div>
+                        <div id="domainEditorRow" class="domain-editor hidden">
+                            <input type="text" id="domainInput" placeholder="@ap.com" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Company email domain">
+                            <button type="button" id="saveDomainBtn" class="m3-btn-tonal m3-btn-sm">Apply</button>
+                        </div>
                     </div>
-                </div>
 
-                <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg btn-block">
-                    <span class="btn-label">Sign In</span>
-                </button>
-            </form>
-
-            <div class="auth-help-box">
-                <strong>Need help signing in?</strong>
-                <span>Use the same Gate Pass No. &amp; password given by your site manager. Admin accounts should use the Android app.</span>
-            </div>
-        </div>
-    </main>
-
-    <!-- SUBSCRIPTION EXPIRED VIEW -->
-    <main id="expiredView" class="auth-shell hidden">
-        <div class="auth-card">
-            <div class="auth-brand">
-                <img src="../logo.png" alt="Payroll Hub Logo" class="brand-logo">
-                <div>
-                    <h1>Payroll<span>Hub</span></h1>
-                    <span class="role-pill">EMPLOYEE PORTAL</span>
-                </div>
-            </div>
-            <div class="alert alert-warning">
-                <strong>Access Temporarily Unavailable</strong>
-                <p id="expiredMessage">Your company subscription is currently inactive or expired. Please contact your employer.</p>
-            </div>
-            <button type="button" id="expiredLogoutBtn" class="btn btn-outline btn-lg btn-block">Sign Out</button>
-        </div>
-    </main>
-
-    <!-- DASHBOARD VIEW -->
-    <div id="dashboardView" class="app-shell hidden">
-        <!-- Sticky Topbar -->
-        <header class="topbar no-print">
-            <div class="container topbar-inner">
-                <div class="topbar-brand">
-                    <img src="../logo.png" alt="Payroll Hub Logo" class="brand-logo-sm">
-                    <div>
-                        <span class="topbar-title">Payroll<span>Hub</span></span>
-                        <span class="role-pill-light">EMPLOYEE</span>
+                    <div class="outlined-field">
+                        <label for="loginPassword">Password</label>
+                        <div class="outlined-input-box">
+                            <span class="field-icon-lead">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </span>
+                            <input
+                                type="password"
+                                id="loginPassword"
+                                name="password"
+                                autocomplete="current-password"
+                                placeholder="Enter password"
+                                required
+                            >
+                            <button type="button" class="field-icon-trail" data-toggle-pwd="loginPassword" aria-label="Show password">
+                                Show
+                            </button>
+                        </div>
                     </div>
-                </div>
-                <div class="topbar-actions">
-                    <button type="button" id="openPasswordModalBtn" class="btn btn-topbar" aria-label="Change Password">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        <span class="hide-xs">Password</span>
+
+                    <button type="submit" id="loginSubmitBtn" class="m3-btn-primary login-btn">
+                        <span class="btn-label">LOGIN</span>
                     </button>
-                    <button type="button" id="logoutBtn" class="btn btn-topbar btn-topbar-danger" aria-label="Sign Out">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                        <span class="hide-xs">Sign Out</span>
+                </form>
+
+                <button type="button" id="forgotPasswordBtn" class="text-btn-center">Forgot Password?</button>
+                <a href="../index.html" class="back-home-link">&larr; Back to Payroll Hub website</a>
+            </div>
+        </main>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- SCREEN: SUBSCRIPTION EXPIRED                                     -->
+    <!-- ================================================================ -->
+    <div id="expiredView" class="screen hidden">
+        <header class="appbar no-print">
+            <div class="appbar-inner">
+                <div class="appbar-left">
+                    <span class="appbar-title">Payroll Hub</span>
+                    <span class="role-badge">EMPLOYEE</span>
+                </div>
+                <div class="appbar-actions">
+                    <button type="button" class="icon-btn" data-action="toggle-theme" aria-label="Switch theme"></button>
+                </div>
+            </div>
+        </header>
+        <main class="login-body">
+            <div class="m3-card login-card">
+                <div class="login-logo-box">
+                    <img src="../logo.png" alt="Payroll Hub Logo">
+                </div>
+                <h2 class="login-title">Access Paused</h2>
+                <div class="alert alert-warning" style="width:100%;margin-top:12px;">
+                    <p id="expiredMessage">Your company subscription is currently inactive or expired. Please contact your employer.</p>
+                </div>
+                <button type="button" id="expiredLogoutBtn" class="m3-btn-primary login-btn">LOGOUT</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- SCREEN 2: AUTHENTICATED APP SHELL                                -->
+    <!-- ================================================================ -->
+    <div id="dashboardView" class="screen hidden">
+        <!-- Dynamic TopAppBar (changes title & back arrow per screen, exactly like Android) -->
+        <header class="appbar no-print">
+            <div class="appbar-inner">
+                <div class="appbar-left">
+                    <button type="button" id="topBarBackBtn" class="icon-btn hidden" aria-label="Back">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                    </button>
+                    <span id="topBarTitle" class="appbar-title">Payroll Hub</span>
+                    <span id="topBarEmployeeBadge" class="role-badge">EMPLOYEE</span>
+                </div>
+                <div class="appbar-actions">
+                    <button type="button" id="topBarRefreshBtn" class="icon-btn" aria-label="Refresh" title="Refresh">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                    </button>
+                    <button type="button" id="topBarThemeBtn" class="icon-btn" data-action="toggle-theme" aria-label="Switch theme" title="Switch theme"></button>
+                    <button type="button" id="logoutBtn" class="icon-btn" aria-label="Logout" title="Logout">
+                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                     </button>
                 </div>
             </div>
         </header>
 
-        <main class="container app-main no-print">
-            <!-- Friendly Greeting Hero -->
-            <section class="profile-banner">
-                <div class="profile-identity">
-                    <div class="avatar" id="heroAvatar">
-                        <span id="heroAvatarInitials">E</span>
-                        <img id="heroAvatarImg" class="hidden" alt="Employee photo">
+        <!-- SUB-SCREEN 2A: EMPLOYEE DASHBOARD HOME (matches EmployeeDashboardActivity.kt) -->
+        <main id="screen-home" class="app-container no-print">
+            <div id="profileStatus" class="alert alert-warning hidden"></div>
+
+            <!-- Profile Header Card -->
+            <section class="m3-card profile-card">
+                <div class="profile-row">
+                    <div class="profile-avatar" id="heroAvatar">
+                        <svg id="heroAvatarIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>
+                        <img id="heroAvatarImg" class="hidden" alt="Worker photo">
                     </div>
-                    <div class="hero-text">
-                        <span class="hero-greeting" id="heroGreeting">Hello,</span>
-                        <h2 id="heroName">Employee</h2>
-                        <p id="heroSubtitle" class="hero-sub">Loading your details...</p>
-                    </div>
-                </div>
-                <div class="hero-quick-stats">
-                    <button type="button" class="hero-stat-btn" data-jump-tab="profile">
-                        <span class="meta-label">Gate Pass No.</span>
-                        <strong id="heroIdentity">--</strong>
-                    </button>
-                    <button type="button" class="hero-stat-btn" data-jump-tab="advances">
-                        <span class="meta-label">Total Advance</span>
-                        <strong id="heroAdvanceTotal">₹0.00</strong>
-                    </button>
-                    <button type="button" class="hero-stat-btn" data-jump-tab="attendance">
-                        <span class="meta-label">This Month</span>
-                        <strong id="heroMonthRate">--</strong>
-                    </button>
-                </div>
-            </section>
-
-            <!-- Desktop Tab Navigation -->
-            <nav class="tab-bar desktop-tabs" role="tablist" aria-label="Employee sections">
-                <button type="button" class="tab-btn active" data-tab="profile" role="tab" aria-selected="true">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
-                    Profile
-                </button>
-                <button type="button" class="tab-btn" data-tab="advances" role="tab" aria-selected="false">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
-                    Advances
-                </button>
-                <button type="button" class="tab-btn" data-tab="attendance" role="tab" aria-selected="false">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    Attendance
-                </button>
-                <button type="button" class="tab-btn" data-tab="payslips" role="tab" aria-selected="false">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
-                    Payslips
-                </button>
-            </nav>
-
-            <!-- TAB 1: PROFILE -->
-            <section id="tab-profile" class="tab-panel active">
-                <div class="panel-toolbar">
-                    <div>
-                        <h3 class="section-title">My Profile</h3>
-                        <p id="profileUpdatedText" class="muted-text">Personal &amp; salary information</p>
-                    </div>
-                    <button type="button" id="refreshProfileBtn" class="btn btn-outline btn-sm">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-                        Refresh
-                    </button>
-                </div>
-
-                <div id="profileStatus" class="inline-notice hidden"></div>
-
-                <!-- Quick Shortcuts -->
-                <div class="quick-actions-grid">
-                    <button type="button" class="quick-action-card" data-jump-tab="payslips">
-                        <span class="qa-icon qa-blue">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
-                        </span>
-                        <div>
-                            <strong>Download Payslips</strong>
-                            <span>View &amp; print wage slips</span>
-                        </div>
-                    </button>
-                    <button type="button" class="quick-action-card" data-jump-tab="attendance">
-                        <span class="qa-icon qa-green">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
-                        </span>
-                        <div>
-                            <strong>Check Attendance</strong>
-                            <span>Daily status &amp; OT hours</span>
-                        </div>
-                    </button>
-                    <button type="button" class="quick-action-card" data-jump-tab="advances">
-                        <span class="qa-icon qa-amber">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
-                        </span>
-                        <div>
-                            <strong>Advance History</strong>
-                            <span>Payments &amp; monthly totals</span>
-                        </div>
-                    </button>
-                </div>
-
-                <div class="info-grid">
-                    <div class="card">
-                        <h3 class="card-heading">Personal &amp; Job Details</h3>
-                        <dl class="detail-list">
-                            <div><dt>Full Name</dt><dd id="profName">--</dd></div>
-                            <div><dt>Gate Pass No.</dt><dd id="profIdentity">--</dd></div>
-                            <div><dt>Worker ID</dt><dd id="profWorkerId">--</dd></div>
-                            <div><dt>Designation</dt><dd id="profDesignation">--</dd></div>
-                            <div><dt>Department</dt><dd id="profDepartment">--</dd></div>
-                            <div><dt>Account Email</dt><dd id="profEmail">--</dd></div>
-                        </dl>
-                    </div>
-                    <div class="card">
-                        <h3 class="card-heading">Salary Details</h3>
-                        <dl class="detail-list">
-                            <div><dt>Monthly Rate</dt><dd id="profMonthlyRate" class="value-accent">--</dd></div>
-                            <div><dt>Standard Days</dt><dd id="profStdDays">--</dd></div>
-                            <div><dt>Standard Hours</dt><dd id="profStdHours">--</dd></div>
-                            <div><dt>Record Source</dt><dd id="profSource">--</dd></div>
-                        </dl>
-                        <div class="signature-box hidden" id="signatureBox">
-                            <span class="meta-label">Saved Signature</span>
-                            <img id="profSignatureImg" alt="Employee signature">
+                    <div class="profile-text">
+                        <span class="welcome-label">Welcome</span>
+                        <h2 id="heroName" class="worker-name">Employee</h2>
+                        <div class="profile-tags">
+                            <span id="designationChip" class="desig-chip hidden"></span>
+                            <span id="identityChip" class="id-sub-text">ID: --</span>
                         </div>
                     </div>
                 </div>
+
+                <div class="m3-divider"></div>
+
+                <!-- 3-column Terms Row -->
+                <div class="terms-box">
+                    <div class="term-col">
+                        <span class="term-label">MONTHLY RATE</span>
+                        <strong id="profMonthlyRate" class="term-val term-primary">--</strong>
+                    </div>
+                    <div class="term-divider"></div>
+                    <div class="term-col term-center">
+                        <span class="term-label">STD DAYS</span>
+                        <strong id="profStdDays" class="term-val">--</strong>
+                    </div>
+                    <div class="term-divider"></div>
+                    <div class="term-col term-end">
+                        <span class="term-label">STD HOURS</span>
+                        <strong id="profStdHours" class="term-val">--</strong>
+                    </div>
+                </div>
+
+                <!-- Signature Preview (when available) -->
+                <div id="signatureBox" class="sig-preview-wrap hidden">
+                    <span class="term-label">WORKER SIGNATURE</span>
+                    <img id="profSignatureImg" alt="Worker signature">
+                </div>
+
+                <!-- Set Personal Password Button -->
+                <button type="button" id="openPasswordModalBtn" class="m3-btn-tonal full-btn mt-10">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    SET PERSONAL PASSWORD
+                </button>
+
+                <div class="project-pill-row">
+                    <span class="project-pill" id="homeMetaPill">Firebase Project: workeradvance-f6cc5</span>
+                    <span class="updated-chip" id="profileUpdatedText"></span>
+                </div>
             </section>
 
-            <!-- TAB 2: ADVANCES -->
-            <section id="tab-advances" class="tab-panel hidden">
-                <div class="panel-toolbar">
-                    <div>
-                        <h3 class="section-title">Advance History</h3>
-                        <p id="advanceFilterLabel" class="muted-text">Showing: All Time</p>
-                    </div>
-                    <div class="toolbar-controls">
-                        <select id="advanceMonthFilter" class="select-input" aria-label="Filter advances by month">
-                            <option value="ALL">All Time</option>
-                        </select>
-                        <button type="button" id="refreshAdvancesBtn" class="btn btn-outline btn-sm">Refresh</button>
-                    </div>
+            <!-- Total Advance KPI Banner -->
+            <section class="m3-card total-advance-card">
+                <div class="wallet-icon-box">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
                 </div>
-
-                <div class="summary-strip">
-                    <div class="stat-card stat-red">
-                        <span class="stat-label">Total Advance</span>
-                        <strong id="advTotalAmount">₹0.00</strong>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Payments</span>
-                        <strong id="advCount">0</strong>
-                    </div>
+                <div class="wallet-text">
+                    <span class="term-label">TOTAL ADVANCE</span>
+                    <strong id="advTotalAmount" class="wallet-amount">₹0.00</strong>
                 </div>
-
-                <div id="advancesLoading" class="panel-state hidden">
-                    <div class="spinner spinner-sm"></div>
-                    <span>Loading advances...</span>
-                </div>
-                <div id="advancesEmpty" class="panel-state empty-box hidden">
-                    <strong>No advances yet</strong>
-                    <span>No advance payments were recorded for this selection.</span>
-                </div>
-                <div id="advancesList" class="records-list"></div>
+                <span id="advCountBadge" class="count-pill">0 tx</span>
             </section>
 
-            <!-- TAB 3: ATTENDANCE -->
-            <section id="tab-attendance" class="tab-panel hidden">
-                <div class="panel-toolbar">
-                    <div>
-                        <h3 class="section-title">Monthly Attendance</h3>
-                        <p id="attendanceSubtitle" class="muted-text">Daily status and overtime double hours</p>
+            <!-- Side-by-Side Action Cards (ATTENDANCE & PAYSLIPS) -->
+            <section class="action-cards-row">
+                <button type="button" class="m3-card action-tile" data-nav="attendance">
+                    <div class="action-icon action-blue">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                     </div>
-                    <div class="toolbar-controls month-stepper">
-                        <button type="button" id="attPrevMonthBtn" class="btn btn-outline btn-icon" aria-label="Previous month">&lsaquo;</button>
-                        <select id="attMonthSelect" class="select-input" aria-label="Select month"></select>
-                        <select id="attYearSelect" class="select-input" aria-label="Select year"></select>
-                        <button type="button" id="attNextMonthBtn" class="btn btn-outline btn-icon" aria-label="Next month">&rsaquo;</button>
-                        <button type="button" id="refreshAttendanceBtn" class="btn btn-outline btn-sm">Refresh</button>
+                    <strong class="action-title">ATTENDANCE</strong>
+                    <span class="action-sub">Monthly attendance log</span>
+                </button>
+
+                <button type="button" class="m3-card action-tile" data-nav="payslips">
+                    <div class="action-icon action-orange">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
                     </div>
-                </div>
-
-                <div class="summary-strip summary-strip-6">
-                    <div class="stat-card stat-green"><span class="stat-label">Present</span><strong id="attPresent">0</strong></div>
-                    <div class="stat-card stat-red"><span class="stat-label">Absent</span><strong id="attAbsent">0</strong></div>
-                    <div class="stat-card stat-amber"><span class="stat-label">Half-Day</span><strong id="attHalfDay">0</strong></div>
-                    <div class="stat-card stat-blue"><span class="stat-label">Holiday</span><strong id="attHoliday">0</strong></div>
-                    <div class="stat-card stat-purple"><span class="stat-label">OT (2x) Hrs</span><strong id="attOt">0</strong></div>
-                    <div class="stat-card"><span class="stat-label">Rate</span><strong id="attRate">0%</strong></div>
-                </div>
-
-                <div class="chip-row" id="attFilterRow">
-                    <button type="button" class="chip active" data-filter="ALL">All Days</button>
-                    <button type="button" class="chip" data-filter="PRESENT">Present</button>
-                    <button type="button" class="chip" data-filter="ABSENT">Absent</button>
-                    <button type="button" class="chip" data-filter="HOLIDAY">Holiday</button>
-                    <button type="button" class="chip" data-filter="HALF_DAY">Half-Day / OT</button>
-                </div>
-
-                <div id="attendanceLoading" class="panel-state hidden">
-                    <div class="spinner spinner-sm"></div>
-                    <span>Loading attendance...</span>
-                </div>
-                <div id="attendanceError" class="panel-state empty-box hidden"></div>
-                <div id="attendanceGrid" class="calendar-grid"></div>
+                    <strong class="action-title">PAYSLIPS</strong>
+                    <span class="action-sub">Monthly salary slips</span>
+                </button>
             </section>
 
-            <!-- TAB 4: PAYSLIPS -->
-            <section id="tab-payslips" class="tab-panel hidden">
-                <div class="panel-toolbar">
-                    <div>
-                        <h3 class="section-title">Wage &amp; Salary Slips</h3>
-                        <p id="payslipsRangeText" class="muted-text">Showing recent 14 months (Normal &amp; Govt)</p>
-                    </div>
-                    <div class="toolbar-controls">
-                        <button type="button" id="loadMorePayslipsBtn" class="btn btn-outline btn-sm">Load 36 Months</button>
-                        <button type="button" id="refreshPayslipsBtn" class="btn btn-outline btn-sm">Refresh</button>
-                    </div>
-                </div>
-
-                <div id="payslipsLoading" class="panel-state hidden">
-                    <div class="spinner spinner-sm"></div>
-                    <span>Finding your payslips...</span>
-                </div>
-                <div id="payslipsEmpty" class="panel-state empty-box hidden">
-                    <strong>No payslips found yet</strong>
-                    <span>Tap <b>Load 36 Months</b> to check older records or ask your site manager.</span>
-                </div>
-                <div id="payslipsList" class="payslips-grid"></div>
+            <!-- Advance History Header & Filter Pill -->
+            <section class="section-header-row">
+                <h3 class="section-caps-title">ADVANCE HISTORY</h3>
+                <button type="button" id="openAdvanceFilterBtn" class="filter-pill-btn">
+                    <span id="filterDisplayText">SHOWING: ALL TIME</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m7 10 5 5 5-5z"/></svg>
+                </button>
             </section>
+
+            <!-- Advance Loading / Empty / List -->
+            <div id="advancesLoading" class="m3-card state-card hidden">
+                <div class="spinner spinner-sm"></div>
+                <span>Loading transactions...</span>
+            </div>
+
+            <div id="advancesEmpty" class="m3-card state-card empty-card hidden">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
+                <span>No transactions found for this period</span>
+            </div>
+
+            <div id="advancesList" class="tx-list"></div>
         </main>
 
-        <!-- Mobile Bottom Navigation -->
-        <nav class="bottom-nav no-print" aria-label="Mobile navigation">
-            <button type="button" class="bnav-btn active" data-tab="profile">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
-                <span>Profile</span>
-            </button>
-            <button type="button" class="bnav-btn" data-tab="advances">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
-                <span>Advances</span>
-            </button>
-            <button type="button" class="bnav-btn" data-tab="attendance">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                <span>Attendance</span>
-            </button>
-            <button type="button" class="bnav-btn" data-tab="payslips">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
-                <span>Payslips</span>
-            </button>
-        </nav>
+        <!-- SUB-SCREEN 2B: ATTENDANCE HISTORY (matches EmployeeAttendanceComposeActivity.kt) -->
+        <main id="screen-attendance" class="app-container hidden no-print">
+            <!-- Section 1: Employee Header Card -->
+            <section class="m3-card att-header-card">
+                <div class="att-avatar-circle">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+                </div>
+                <div class="profile-text">
+                    <h2 id="attProfileName" class="worker-name">Employee</h2>
+                    <span id="attProfileSub" class="id-sub-text">--</span>
+                </div>
+            </section>
 
-        <footer class="portal-footer no-print">
-            <div class="container">
-                <p>Payroll Hub Employee Portal &bull; Jay Internet Center (MSME: UDYAM-CG-13-0004087)</p>
+            <!-- Section 2: Month & Year Picker Card -->
+            <section class="m3-card month-picker-card">
+                <div class="picker-icon-box">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
+                <button type="button" id="attPrevMonthBtn" class="step-btn" aria-label="Previous month">&lsaquo;</button>
+                <select id="attMonthSelect" class="m3-select month-sel" aria-label="Month"></select>
+                <select id="attYearSelect" class="m3-select year-sel" aria-label="Year"></select>
+                <button type="button" id="attNextMonthBtn" class="step-btn" aria-label="Next month">&rsaquo;</button>
+            </section>
+
+            <div id="attendanceLoading" class="m3-card state-card hidden">
+                <div class="spinner spinner-sm"></div>
+                <span>Loading attendance...</span>
             </div>
-        </footer>
+
+            <div id="attendanceError" class="m3-card state-card empty-card hidden"></div>
+
+            <div id="attendanceContent">
+                <!-- Section 3: 2x2 Colorful KPI Grid (Exact Phone Colors) -->
+                <section class="kpi-grid-2x2">
+                    <div class="kpi-solid kpi-blue">
+                        <div class="kpi-top">
+                            <span>Total Days</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        </div>
+                        <strong id="attTotalDays">0</strong>
+                    </div>
+                    <div class="kpi-solid kpi-green">
+                        <div class="kpi-top">
+                            <span>Present Days</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </div>
+                        <strong id="attPresent">0</strong>
+                    </div>
+                    <div class="kpi-solid kpi-red">
+                        <div class="kpi-top">
+                            <span>Absent Days</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                        </div>
+                        <strong id="attAbsent">0</strong>
+                    </div>
+                    <div class="kpi-solid kpi-orange">
+                        <div class="kpi-top">
+                            <span>Attendance Rate</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                        </div>
+                        <strong id="attRate">0%</strong>
+                    </div>
+                </section>
+
+                <!-- Section 4: Monthly Overview Summary Card -->
+                <section class="m3-card overview-card">
+                    <h3 class="overview-title">Monthly Overview Summary</h3>
+                    <div id="attSummaryBadges" class="summary-badges-row"></div>
+                </section>
+
+                <!-- Section 5: Filter Chips -->
+                <section class="att-filter-bar">
+                    <span class="filter-label">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0066CC" stroke-width="2.2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                        Filter:
+                    </span>
+                    <div id="attFilterRow" class="chip-scroll">
+                        <button type="button" class="m3-chip active" data-filter="ALL">All Days</button>
+                        <button type="button" class="m3-chip" data-filter="PRESENT" id="chipPresent">Present (0)</button>
+                        <button type="button" class="m3-chip" data-filter="ABSENT" id="chipAbsent">Absent (0)</button>
+                        <button type="button" class="m3-chip" data-filter="HOLIDAY" id="chipHoliday">Holiday (0)</button>
+                        <button type="button" class="m3-chip" data-filter="HALF_DAY">Half-Day / OT</button>
+                    </div>
+                </section>
+
+                <!-- Section 6 & 7: Daily Attendance Log -->
+                <h3 id="attLogHeading" class="att-log-heading">Daily Attendance Log (0 days)</h3>
+                <div id="attendanceList" class="att-days-list"></div>
+            </div>
+        </main>
+
+        <!-- SUB-SCREEN 2C: MY PAYSLIPS (matches EmployeePayslipsActivity.kt) -->
+        <main id="screen-payslips" class="app-container hidden no-print">
+            <div class="section-header-row">
+                <span id="payslipsRangeText" class="id-sub-text">Recent 14 months</span>
+                <button type="button" id="loadMorePayslipsBtn" class="filter-pill-btn">Load 36 Months</button>
+            </div>
+
+            <div id="payslipsLoading" class="m3-card state-card hidden">
+                <div class="spinner spinner-sm"></div>
+                <span>Loading payslips...</span>
+            </div>
+
+            <div id="payslipsEmpty" class="m3-card state-card empty-card hidden">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>No payslips available yet</span>
+            </div>
+
+            <div id="payslipsList" class="payslip-list"></div>
+        </main>
     </div>
 
-    <!-- PAYSLIP DETAIL MODAL -->
-    <div id="payslipModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="payslipModalTitle">
-        <div class="modal modal-lg">
-            <div class="modal-header">
-                <div>
-                    <h3 id="payslipModalTitle">Payslip Details</h3>
-                    <p class="modal-hint">Tap <strong>Print / Save PDF</strong> and choose &ldquo;Save as PDF&rdquo; to keep a copy.</p>
-                </div>
-                <button type="button" id="closePayslipModalBtn" class="modal-close" aria-label="Close">&times;</button>
+    <!-- ================================================================ -->
+    <!-- DIALOG: ADVANCE MONTH & YEAR FILTER (matches MonthYearFilterDialog) -->
+    <!-- ================================================================ -->
+    <div id="advanceFilterModal" class="dialog-backdrop hidden no-print" role="dialog" aria-modal="true">
+        <div class="m3-dialog">
+            <h3 class="dialog-title">Select Month &amp; Year</h3>
+            <p class="dialog-sub">Filter advance history by period:</p>
+            <div class="dialog-row-2">
+                <select id="advFilterMonthSel" class="m3-select" aria-label="Filter month"></select>
+                <select id="advFilterYearSel" class="m3-select" aria-label="Filter year"></select>
             </div>
-            <div id="payslipModalBody" class="modal-body"></div>
-            <div class="modal-footer">
-                <button type="button" id="closePayslipModalBtn2" class="btn btn-outline">Close</button>
-                <button type="button" id="printPayslipBtn" class="btn btn-primary">Print / Save PDF</button>
+            <div class="dialog-actions-spread">
+                <button type="button" id="advFilterShowAllBtn" class="text-btn-sm">Show All Time</button>
+                <div class="dialog-actions-right">
+                    <button type="button" id="advFilterCancelBtn" class="text-btn-muted">Cancel</button>
+                    <button type="button" id="advFilterApplyBtn" class="m3-btn-primary m3-btn-sm">Apply</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- CHANGE PASSWORD MODAL -->
-    <div id="passwordModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
-        <div class="modal">
-            <div class="modal-header">
-                <h3 id="passwordModalTitle">Change Password</h3>
-                <button type="button" id="closePasswordModalBtn" class="modal-close" aria-label="Close">&times;</button>
-            </div>
-            <form id="passwordForm" class="modal-body" novalidate>
+    <!-- ================================================================ -->
+    <!-- DIALOG: SET PERSONAL PASSWORD                                    -->
+    <!-- ================================================================ -->
+    <div id="passwordModal" class="dialog-backdrop hidden no-print" role="dialog" aria-modal="true">
+        <div class="m3-dialog">
+            <h3 class="dialog-title">Set Personal Password</h3>
+            <p class="dialog-sub">Confirm your current password to set a new one.</p>
+            <form id="passwordForm" novalidate>
                 <div id="passwordError" class="alert alert-error hidden"></div>
                 <div id="passwordSuccess" class="alert alert-success hidden"></div>
 
-                <div class="field">
+                <div class="outlined-field">
                     <label for="currentPassword">Current Password</label>
-                    <div class="password-wrap">
-                        <input type="password" id="currentPassword" autocomplete="current-password" required>
-                        <button type="button" class="icon-toggle" data-toggle-pwd="currentPassword" aria-label="Show password">Show</button>
+                    <div class="outlined-input-box">
+                        <input type="password" id="currentPassword" class="no-lead" autocomplete="current-password" required>
+                        <button type="button" class="field-icon-trail" data-toggle-pwd="currentPassword">Show</button>
                     </div>
                 </div>
-                <div class="field">
-                    <label for="newPassword">New Password (at least 6 characters)</label>
-                    <div class="password-wrap">
-                        <input type="password" id="newPassword" autocomplete="new-password" minlength="6" required>
-                        <button type="button" class="icon-toggle" data-toggle-pwd="newPassword" aria-label="Show password">Show</button>
+                <div class="outlined-field">
+                    <label for="newPassword">New Password (min 6 characters)</label>
+                    <div class="outlined-input-box">
+                        <input type="password" id="newPassword" class="no-lead" autocomplete="new-password" minlength="6" required>
+                        <button type="button" class="field-icon-trail" data-toggle-pwd="newPassword">Show</button>
                     </div>
                 </div>
-                <div class="field">
+                <div class="outlined-field">
                     <label for="confirmPassword">Confirm New Password</label>
-                    <div class="password-wrap">
-                        <input type="password" id="confirmPassword" autocomplete="new-password" minlength="6" required>
-                        <button type="button" class="icon-toggle" data-toggle-pwd="confirmPassword" aria-label="Show password">Show</button>
+                    <div class="outlined-input-box">
+                        <input type="password" id="confirmPassword" class="no-lead" autocomplete="new-password" minlength="6" required>
+                        <button type="button" class="field-icon-trail" data-toggle-pwd="confirmPassword">Show</button>
                     </div>
                 </div>
 
-                <div class="modal-footer-inline">
-                    <button type="button" id="cancelPasswordBtn" class="btn btn-outline">Cancel</button>
-                    <button type="submit" id="savePasswordBtn" class="btn btn-primary">Update Password</button>
+                <div class="dialog-actions-right mt-12">
+                    <button type="button" id="cancelPasswordBtn" class="text-btn-muted">Cancel</button>
+                    <button type="submit" id="savePasswordBtn" class="m3-btn-primary m3-btn-sm">Save Password</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- LOGOUT CONFIRM MODAL -->
-    <div id="logoutModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
-        <div class="modal modal-sm">
-            <div class="modal-header">
-                <h3 id="logoutModalTitle">Sign Out?</h3>
-                <button type="button" id="closeLogoutModalBtn" class="modal-close" aria-label="Close">&times;</button>
+    <!-- ================================================================ -->
+    <!-- DIALOG: PAYSLIP DETAILS (matches EmployeePayslipDetailDialog)    -->
+    <!-- ================================================================ -->
+    <div id="payslipModal" class="dialog-backdrop hidden no-print" role="dialog" aria-modal="true">
+        <div class="m3-dialog dialog-lg">
+            <div class="dialog-head-row">
+                <h3 id="payslipModalTitle" class="dialog-title">Payslip Details</h3>
+                <button type="button" id="closePayslipModalBtn" class="icon-close" aria-label="Close">&times;</button>
             </div>
-            <div class="modal-body">
-                <p class="muted-text">Are you sure you want to sign out of your employee portal?</p>
+            <p class="dialog-hint">Tap <strong>PDF Slip</strong> and choose &ldquo;Save as PDF&rdquo; to download.</p>
+            <div id="payslipModalBody" class="dialog-scroll-body"></div>
+            <div class="dialog-actions-right mt-12">
+                <button type="button" id="closePayslipModalBtn2" class="text-btn-muted">Close</button>
+                <button type="button" id="printPayslipBtn" class="m3-btn-green m3-btn-sm">PDF SLIP</button>
             </div>
-            <div class="modal-footer">
-                <button type="button" id="cancelLogoutBtn" class="btn btn-outline">Stay Signed In</button>
-                <button type="button" id="confirmLogoutBtn" class="btn btn-danger">Sign Out</button>
+        </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- DIALOG: CONFIRM LOGOUT (matches EmployeeDashboardActivity.kt)    -->
+    <!-- ================================================================ -->
+    <div id="logoutModal" class="dialog-backdrop hidden no-print" role="dialog" aria-modal="true">
+        <div class="m3-dialog dialog-sm">
+            <h3 class="dialog-title">Confirm Logout</h3>
+            <p class="dialog-sub">Are you sure you want to log out?</p>
+            <div class="dialog-actions-right mt-12">
+                <button type="button" id="cancelLogoutBtn" class="text-btn-muted">Cancel</button>
+                <button type="button" id="confirmLogoutBtn" class="m3-btn-danger m3-btn-sm">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- DIALOG: IMAGE FULLSCREEN PREVIEW                                 -->
+    <!-- ================================================================ -->
+    <div id="imageModal" class="dialog-backdrop hidden no-print" role="dialog" aria-modal="true">
+        <div class="m3-dialog dialog-sm">
+            <div class="dialog-head-row">
+                <h3 id="imageModalTitle" class="dialog-title">Preview</h3>
+                <button type="button" id="closeImageModalBtn" class="icon-close" aria-label="Close">&times;</button>
+            </div>
+            <img id="imageModalImg" class="fullscreen-img" alt="Preview">
+        </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- DIALOG: FORGOT PASSWORD INFO                                     -->
+    <!-- ================================================================ -->
+    <div id="forgotModal" class="dialog-backdrop hidden no-print" role="dialog" aria-modal="true">
+        <div class="m3-dialog dialog-sm">
+            <h3 class="dialog-title">Reset Password</h3>
+            <p class="dialog-sub">Please ask your site manager / employer to reset your employee login password from the Android app.</p>
+            <div class="dialog-actions-right mt-12">
+                <button type="button" id="closeForgotModalBtn" class="m3-btn-primary m3-btn-sm">OK</button>
             </div>
         </div>
     </div>
