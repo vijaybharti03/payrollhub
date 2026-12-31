@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Portal — Payroll Hub</title>
+    <meta name="description" content="Employee self-service portal for Payroll Hub: view profile, advances, monthly attendance, and download Form-V / wage slips.">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="../logo.png">
+    <link rel="apple-touch-icon" href="../logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Initial Auth Boot Loader -->
+    <div id="bootLoader" class="boot-loader">
+        <div class="spinner"></div>
+        <p>Checking session...</p>
+    </div>
+
+    <!-- LOGIN VIEW -->
+    <main id="loginView" class="auth-shell hidden">
+        <div class="auth-card">
+            <a href="../index.html" class="back-link">&larr; Back to Payroll Hub</a>
+
+            <div class="auth-brand">
+                <img src="../logo.png" alt="Payroll Hub Logo" class="brand-logo">
+                <div>
+                    <h1>Payroll<span>Hub</span></h1>
+                    <span class="role-pill">EMPLOYEE PORTAL</span>
+                </div>
+            </div>
+
+            <h2 class="auth-title">Employee Sign In</h2>
+            <p class="auth-subtitle">Sign in with your employee email and password provided by your employer. Admin accounts cannot access this portal.</p>
+
+            <div id="loginError" class="alert alert-error hidden" role="alert"></div>
+
+            <form id="loginForm" novalidate>
+                <div class="field">
+                    <label for="loginEmail">Email Address</label>
+                    <input type="email" id="loginEmail" name="email" autocomplete="username" placeholder="employee@example.com" required>
+                </div>
+
+                <div class="field">
+                    <label for="loginPassword">Password</label>
+                    <div class="password-wrap">
+                        <input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+                        <button type="button" id="toggleLoginPassword" class="icon-toggle" aria-label="Show password">Show</button>
+                    </div>
+                </div>
+
+                <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block">
+                    <span class="btn-label">Sign In</span>
+                </button>
+            </form>
+
+            <p class="auth-foot">Forgot your password or need an account? Please contact your employer or site manager.</p>
+        </div>
+    </main>
+
+    <!-- SUBSCRIPTION EXPIRED VIEW -->
+    <main id="expiredView" class="auth-shell hidden">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <img src="../logo.png" alt="Payroll Hub Logo" class="brand-logo">
+                <div>
+                    <h1>Payroll<span>Hub</span></h1>
+                    <span class="role-pill">EMPLOYEE PORTAL</span>
+                </div>
+            </div>
+            <div class="alert alert-warning">
+                <strong>Access Temporarily Unavailable</strong>
+                <p id="expiredMessage">Your company subscription is currently inactive or expired. Please contact your employer.</p>
+            </div>
+            <button type="button" id="expiredLogoutBtn" class="btn btn-outline btn-block">Sign Out</button>
+        </div>
+    </main>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashboardView" class="app-shell hidden">
+        <!-- Sticky Topbar -->
+        <header class="topbar no-print">
+            <div class="container topbar-inner">
+                <div class="topbar-brand">
+                    <img src="../logo.png" alt="Payroll Hub Logo" class="brand-logo-sm">
+                    <span class="topbar-title">Payroll<span>Hub</span></span>
+                    <span class="role-pill-light">EMPLOYEE</span>
+                </div>
+                <div class="topbar-actions">
+                    <button type="button" id="openPasswordModalBtn" class="btn btn-topbar">Change Password</button>
+                    <button type="button" id="logoutBtn" class="btn btn-topbar btn-topbar-danger">Sign Out</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="container app-main no-print">
+            <!-- Hero Employee Summary -->
+            <section class="profile-banner">
+                <div class="profile-identity">
+                    <div class="avatar" id="heroAvatar">
+                        <span id="heroAvatarInitials">E</span>
+                        <img id="heroAvatarImg" class="hidden" alt="Employee photo">
+                    </div>
+                    <div>
+                        <h2 id="heroName">Employee</h2>
+                        <p id="heroSubtitle" class="hero-sub">Loading profile...</p>
+                    </div>
+                </div>
+                <div class="hero-meta">
+                    <div class="meta-chip">
+                        <span class="meta-label">Identity</span>
+                        <strong id="heroIdentity">--</strong>
+                    </div>
+                    <div class="meta-chip">
+                        <span class="meta-label">Total Advances</span>
+                        <strong id="heroAdvanceTotal">₹0.00</strong>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Navigation Tabs -->
+            <nav class="tab-bar" role="tablist" aria-label="Employee sections">
+                <button type="button" class="tab-btn active" data-tab="profile" role="tab" aria-selected="true">Profile</button>
+                <button type="button" class="tab-btn" data-tab="advances" role="tab" aria-selected="false">Advances</button>
+                <button type="button" class="tab-btn" data-tab="attendance" role="tab" aria-selected="false">Attendance</button>
+                <button type="button" class="tab-btn" data-tab="payslips" role="tab" aria-selected="false">Payslips</button>
+            </nav>
+
+            <!-- TAB 1: PROFILE -->
+            <section id="tab-profile" class="tab-panel active">
+                <div id="profileStatus" class="inline-notice hidden"></div>
+                <div class="info-grid">
+                    <div class="card">
+                        <h3 class="card-heading">Personal &amp; Job Details</h3>
+                        <dl class="detail-list">
+                            <div><dt>Full Name</dt><dd id="profName">--</dd></div>
+                            <div><dt>Identity ID</dt><dd id="profIdentity">--</dd></div>
+                            <div><dt>Worker ID</dt><dd id="profWorkerId">--</dd></div>
+                            <div><dt>Designation</dt><dd id="profDesignation">--</dd></div>
+                            <div><dt>Department</dt><dd id="profDepartment">--</dd></div>
+                            <div><dt>Login Email</dt><dd id="profEmail">--</dd></div>
+                        </dl>
+                    </div>
+                    <div class="card">
+                        <h3 class="card-heading">Wage Configuration</h3>
+                        <dl class="detail-list">
+                            <div><dt>Monthly Rate</dt><dd id="profMonthlyRate">--</dd></div>
+                            <div><dt>Standard Days</dt><dd id="profStdDays">--</dd></div>
+                            <div><dt>Standard Hours</dt><dd id="profStdHours">--</dd></div>
+                            <div><dt>Source Module</dt><dd id="profSource">--</dd></div>
+                        </dl>
+                        <div class="signature-box hidden" id="signatureBox">
+                            <span class="meta-label">Saved Signature</span>
+                            <img id="profSignatureImg" alt="Employee signature">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: ADVANCES -->
+            <section id="tab-advances" class="tab-panel hidden">
+                <div class="panel-toolbar">
+                    <div>
+                        <h3 class="section-title">Advance History</h3>
+                        <p id="advanceFilterLabel" class="muted-text">Showing: All Time</p>
+                    </div>
+                    <div class="toolbar-controls">
+                        <select id="advanceMonthFilter" class="select-input" aria-label="Filter advances by month">
+                            <option value="ALL">All Time</option>
+                        </select>
+                        <button type="button" id="refreshAdvancesBtn" class="btn btn-outline btn-sm">Refresh</button>
+                    </div>
+                </div>
+
+                <div class="summary-strip">
+                    <div class="stat-card">
+                        <span class="stat-label">Total Advance</span>
+                        <strong id="advTotalAmount">₹0.00</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Transactions</span>
+                        <strong id="advCount">0</strong>
+                    </div>
+                </div>
+
+                <div id="advancesLoading" class="panel-state hidden">
+                    <div class="spinner spinner-sm"></div>
+                    <span>Loading advances...</span>
+                </div>
+                <div id="advancesEmpty" class="panel-state hidden">No advance transactions found for this filter.</div>
+                <div id="advancesList" class="records-list"></div>
+            </section>
+
+            <!-- TAB 3: ATTENDANCE -->
+            <section id="tab-attendance" class="tab-panel hidden">
+                <div class="panel-toolbar">
+                    <div>
+                        <h3 class="section-title">Monthly Attendance</h3>
+                        <p id="attendanceSubtitle" class="muted-text">Daily status and overtime double hours</p>
+                    </div>
+                    <div class="toolbar-controls">
+                        <select id="attMonthSelect" class="select-input" aria-label="Select month"></select>
+                        <select id="attYearSelect" class="select-input" aria-label="Select year"></select>
+                        <button type="button" id="refreshAttendanceBtn" class="btn btn-outline btn-sm">Refresh</button>
+                    </div>
+                </div>
+
+                <div class="summary-strip summary-strip-6">
+                    <div class="stat-card stat-green"><span class="stat-label">Present</span><strong id="attPresent">0</strong></div>
+                    <div class="stat-card stat-red"><span class="stat-label">Absent</span><strong id="attAbsent">0</strong></div>
+                    <div class="stat-card stat-amber"><span class="stat-label">Half-Day</span><strong id="attHalfDay">0</strong></div>
+                    <div class="stat-card stat-blue"><span class="stat-label">Holiday</span><strong id="attHoliday">0</strong></div>
+                    <div class="stat-card stat-purple"><span class="stat-label">OT (2x) Hrs</span><strong id="attOt">0</strong></div>
+                    <div class="stat-card"><span class="stat-label">Rate</span><strong id="attRate">0%</strong></div>
+                </div>
+
+                <div class="chip-row" id="attFilterRow">
+                    <button type="button" class="chip active" data-filter="ALL">All Days</button>
+                    <button type="button" class="chip" data-filter="PRESENT">Present</button>
+                    <button type="button" class="chip" data-filter="ABSENT">Absent</button>
+                    <button type="button" class="chip" data-filter="HOLIDAY">Holiday</button>
+                    <button type="button" class="chip" data-filter="HALF_DAY">Half-Day / OT</button>
+                </div>
+
+                <div id="attendanceLoading" class="panel-state hidden">
+                    <div class="spinner spinner-sm"></div>
+                    <span>Loading attendance...</span>
+                </div>
+                <div id="attendanceError" class="panel-state hidden"></div>
+                <div id="attendanceGrid" class="calendar-grid"></div>
+            </section>
+
+            <!-- TAB 4: PAYSLIPS -->
+            <section id="tab-payslips" class="tab-panel hidden">
+                <div class="panel-toolbar">
+                    <div>
+                        <h3 class="section-title">Wage &amp; Salary Slips</h3>
+                        <p id="payslipsRangeText" class="muted-text">Showing recent 14 months (Normal &amp; Govt)</p>
+                    </div>
+                    <div class="toolbar-controls">
+                        <button type="button" id="loadMorePayslipsBtn" class="btn btn-outline btn-sm">Load 36 Months</button>
+                        <button type="button" id="refreshPayslipsBtn" class="btn btn-outline btn-sm">Refresh</button>
+                    </div>
+                </div>
+
+                <div id="payslipsLoading" class="panel-state hidden">
+                    <div class="spinner spinner-sm"></div>
+                    <span>Searching payroll records...</span>
+                </div>
+                <div id="payslipsEmpty" class="panel-state hidden">No payslips found yet for this period.</div>
+                <div id="payslipsList" class="payslips-grid"></div>
+            </section>
+        </main>
+
+        <footer class="portal-footer no-print">
+            <div class="container">
+                <p>Payroll Hub Employee Self-Service Portal &bull; Developed by Jay Internet Center (MSME: UDYAM-CG-13-0004087)</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- PAYSLIP DETAIL MODAL -->
+    <div id="payslipModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="payslipModalTitle">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h3 id="payslipModalTitle">Payslip Details</h3>
+                <button type="button" id="closePayslipModalBtn" class="modal-close" aria-label="Close">&times;</button>
+            </div>
+            <div id="payslipModalBody" class="modal-body"></div>
+            <div class="modal-footer">
+                <button type="button" id="closePayslipModalBtn2" class="btn btn-outline">Close</button>
+                <button type="button" id="printPayslipBtn" class="btn btn-primary">Print / Save PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHANGE PASSWORD MODAL -->
+    <div id="passwordModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="passwordModalTitle">Change Personal Password</h3>
+                <button type="button" id="closePasswordModalBtn" class="modal-close" aria-label="Close">&times;</button>
+            </div>
+            <form id="passwordForm" class="modal-body" novalidate>
+                <div id="passwordError" class="alert alert-error hidden"></div>
+                <div id="passwordSuccess" class="alert alert-success hidden"></div>
+
+                <div class="field">
+                    <label for="currentPassword">Current Password</label>
+                    <input type="password" id="currentPassword" autocomplete="current-password" required>
+                </div>
+                <div class="field">
+                    <label for="newPassword">New Password (min 6 characters)</label>
+                    <input type="password" id="newPassword" autocomplete="new-password" minlength="6" required>
+                </div>
+                <div class="field">
+                    <label for="confirmPassword">Confirm New Password</label>
+                    <input type="password" id="confirmPassword" autocomplete="new-password" minlength="6" required>
+                </div>
+
+                <div class="modal-footer-inline">
+                    <button type="button" id="cancelPasswordBtn" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="savePasswordBtn" class="btn btn-primary">Update Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PRINT-ONLY PAYSLIP CONTAINER -->
+    <section id="printPayslipRoot" class="print-only" aria-hidden="true"></section>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
