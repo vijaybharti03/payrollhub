@@ -10,6 +10,7 @@ export const firebaseConfig = {
 };
 
 export const DEFAULT_FALLBACK_ADMIN_ID = "PUEVHnfZoxUI3gyEfabwhl4pC242";
+export const DEFAULT_EMAIL_DOMAIN = "@ap.com";
 
 export const DEFAULT_PAYSLIP_COMPANY = {
     companyName: "A.P. Construction",

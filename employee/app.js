@@ -22,6 +22,7 @@ import {
 import {
     firebaseConfig,
     DEFAULT_FALLBACK_ADMIN_ID,
+    DEFAULT_EMAIL_DOMAIN,
     DEFAULT_PAYSLIP_COMPANY
 } from "./firebase-config.js";
 
@@ -29,6 +30,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+const DOMAIN_STORAGE_KEY = "ph_email_domain";
 const MONTH_NAMES = [
     "", "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"
@@ -44,6 +46,7 @@ const state = {
     user: null,
     userDoc: null,
     adminId: DEFAULT_FALLBACK_ADMIN_ID,
+    emailDomain: loadCachedDomain(),
     identity: "",
     workerId: "",
     profileSource: "",
@@ -59,7 +62,7 @@ const state = {
     payslipsLoadedMonths: 0,
     payslipsDetailsCache: { normal: null, govt: null, loadedForAdmin: "" },
     activePayslip: null,
-    signingInFromForm: false
+    toastTimer: null
 };
 
 // DOM helper
@@ -72,6 +75,25 @@ function escapeHtml(value) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+}
+
+function showToast(msg) {
+    const el = $("toastBanner");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+
+function formatNowTime() {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function getGreeting() {
+    const hr = new Date().getHours();
+    if (hr < 12) return "Good morning,";
+    if (hr < 17) return "Good afternoon,";
+    return "Good evening,";
 }
 
 function showView(viewId) {
@@ -113,6 +135,84 @@ function pad2(n) {
 
 function getMonthFolderKey(year, month) {
     return `${year}_${pad2(month)}`;
+}
+
+// ============================================================================
+// GATE PASS NO. -> EMAIL DOMAIN HANDLING (matches MainActivity.kt & EmployeeLoginManagementActivity.kt)
+// ============================================================================
+
+function formatDomain(input) {
+    const raw = String(input ?? "").trim().toLowerCase();
+    if (!raw) return DEFAULT_EMAIL_DOMAIN;
+    return raw.startsWith("@") ? raw : `@${raw}`;
+}
+
+function loadCachedDomain() {
+    try {
+        const saved = localStorage.getItem(DOMAIN_STORAGE_KEY);
+        if (saved && saved.trim()) return formatDomain(saved);
+    } catch { /* ignore storage errors */ }
+    return DEFAULT_EMAIL_DOMAIN;
+}
+
+function saveCachedDomain(domain) {
+    const formatted = formatDomain(domain);
+    state.emailDomain = formatted;
+    try {
+        localStorage.setItem(DOMAIN_STORAGE_KEY, formatted);
+    } catch { /* ignore */ }
+    updateEmailPreview();
+}
+
+function buildLoginEmail(rawInput) {
+    const trimmed = String(rawInput ?? "").trim().toLowerCase();
+    if (!trimmed) return "";
+    if (trimmed.includes("@")) return trimmed;
+    const compact = trimmed.replace(/\s+/g, "");
+    return compact + formatDomain(state.emailDomain);
+}
+
+function updateEmailPreview() {
+    const raw = $("loginEmail").value.trim();
+    const preview = $("emailPreviewText");
+    if (!raw) {
+        preview.innerHTML = `Using domain: <strong id="activeDomainBadge">${escapeHtml(state.emailDomain)}</strong>`;
+        return;
+    }
+    if (raw.includes("@")) {
+        preview.textContent = "Full email entered";
+        return;
+    }
+    preview.innerHTML = `Signing in as: <strong>${escapeHtml(buildLoginEmail(raw))}</strong>`;
+}
+
+async function fetchEmailDomainInBackground() {
+    try {
+        const adminId = await fetchFallbackAdminId();
+        const snap = await getDoc(doc(db, "users", adminId));
+        if (snap.exists()) {
+            const d = snap.data() || {};
+            const rawDomain = d.domain || d.emailDomain || d.companyDomain;
+            if (rawDomain && String(rawDomain).trim()) {
+                saveCachedDomain(rawDomain);
+            }
+        }
+    } catch {
+        // Silently keep cached or default @ap.com when rules block unauthenticated reads
+    }
+}
+
+async function refreshAdminDomainAfterLogin(adminId) {
+    try {
+        const snap = await getDoc(doc(db, "users", adminId));
+        if (snap.exists()) {
+            const d = snap.data() || {};
+            const rawDomain = d.domain || d.emailDomain || d.companyDomain;
+            if (rawDomain && String(rawDomain).trim()) {
+                saveCachedDomain(rawDomain);
+            }
+        }
+    } catch { /* ignore */ }
 }
 
 // Always 1st of the following month (dd/MM/yyyy), matching Android PdfSlipGenerator & GovtPdfSlipGenerator
@@ -163,7 +263,7 @@ function resolveImageCandidates(primary, fallback) {
     return candidates;
 }
 
-function applyImageWithFallback(imgEl, candidates, onFail) {
+function applyImageWithFallback(imgEl, candidates, onLoad, onFail) {
     if (!candidates.length) {
         imgEl.classList.add("hidden");
         if (onFail) onFail();
@@ -178,7 +278,10 @@ function applyImageWithFallback(imgEl, candidates, onFail) {
         }
         imgEl.src = candidates[idx++];
     };
-    imgEl.onload = () => imgEl.classList.remove("hidden");
+    imgEl.onload = () => {
+        imgEl.classList.remove("hidden");
+        if (onLoad) onLoad();
+    };
     imgEl.onerror = tryNext;
     tryNext();
 }
@@ -196,7 +299,7 @@ async function handleSignedInUser(user) {
         if (!userSnap.exists()) {
             await signOut(auth);
             showView("loginView");
-            setAlert("loginError", "Account profile not found. Please contact your employer.");
+            setAlert("loginError", "Account profile not found. Please contact your site manager.");
             return;
         }
 
@@ -216,7 +319,6 @@ async function handleSignedInUser(user) {
             return;
         }
 
-        // Read-only subscription check (mirrors SubscriptionManager.java without mutating Firestore)
         const subResult = await checkEmployeeSubscriptionReadOnly(userData);
         if (!subResult.isActive) {
             $("expiredMessage").textContent = subResult.message || "Your company subscription is currently inactive or expired. Please contact your employer.";
@@ -224,13 +326,13 @@ async function handleSignedInUser(user) {
             return;
         }
 
-        // Populate session state
         resetDashboardState();
         state.user = user;
         state.userDoc = userData;
         state.adminId = String(userData.adminId ?? "").trim() || DEFAULT_FALLBACK_ADMIN_ID;
         state.identity = String(userData.linkedIdentity ?? "").trim();
 
+        $("heroGreeting").textContent = getGreeting();
         $("profEmail").textContent = user.email || "--";
         $("heroIdentity").textContent = state.identity || "Employee";
         $("profIdentity").textContent = state.identity || "--";
@@ -238,9 +340,10 @@ async function handleSignedInUser(user) {
         showView("dashboardView");
         switchTab("profile");
 
-        await loadEmployeeProfile();
-        // Warm advances count on banner in parallel without blocking profile UI
-        loadAdvances().catch(() => {});
+        refreshAdminDomainAfterLogin(state.adminId);
+        await loadEmployeeProfile(false);
+        // Warm advances + current month attendance rate for the hero banner in background
+        Promise.allSettled([loadAdvances(false), loadAttendance(false, true)]);
     } catch (err) {
         console.error("Session validation failed:", err);
         await signOut(auth).catch(() => {});
@@ -269,9 +372,10 @@ function resetDashboardState() {
     state.activePayslip = null;
 
     $("heroName").textContent = "Employee";
-    $("heroSubtitle").textContent = "Loading profile...";
+    $("heroSubtitle").textContent = "Loading your details...";
     $("heroIdentity").textContent = "--";
     $("heroAdvanceTotal").textContent = "₹0.00";
+    $("heroMonthRate").textContent = "--";
     $("heroAvatarImg").classList.add("hidden");
     $("heroAvatarInitials").classList.remove("hidden");
     $("heroAvatarInitials").textContent = "E";
@@ -282,6 +386,7 @@ function resetDashboardState() {
     setAlert("profileStatus", "");
     closeModal("payslipModal");
     closeModal("passwordModal");
+    closeModal("logoutModal");
 }
 
 function isCompanyDocActive(data) {
@@ -328,7 +433,7 @@ async function verifySubscriptionByAdminId(adminId) {
             return { isActive: true, message: "Subscription active." };
         }
     } catch {
-        // Fall through to inactive
+        // Fall through
     }
     return { isActive: false, message: "Company subscription expired. Please contact your employer." };
 }
@@ -376,14 +481,14 @@ async function checkEmployeeSubscriptionReadOnly(userData) {
 function mapAuthError(err) {
     const code = String(err?.code ?? "");
     if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
-        return "Invalid email or password.";
+        return "Wrong Gate Pass No. or password. Please check and try again.";
     }
-    if (code === "auth/invalid-email") return "Please enter a valid email address.";
-    if (code === "auth/too-many-requests") return "Too many failed attempts. Please wait a moment and try again.";
-    if (code === "auth/network-request-failed") return "Network error. Please check your internet connection.";
-    if (code === "auth/requires-recent-login") return "For security, please sign out and sign back in before changing your password.";
-    if (code === "auth/weak-password") return "Password must be at least 6 characters long.";
-    if (code === "permission-denied") return "Access denied by database security rules. Please contact your employer.";
+    if (code === "auth/invalid-email") return "Please enter a valid Gate Pass No. or email address.";
+    if (code === "auth/too-many-requests") return "Too many failed tries. Please wait a minute and try again.";
+    if (code === "auth/network-request-failed") return "No internet connection. Please check your network.";
+    if (code === "auth/requires-recent-login") return "Please sign out and sign back in, then try changing your password again.";
+    if (code === "auth/weak-password") return "Please choose a password with at least 6 characters.";
+    if (code === "permission-denied") return "Access denied by database rules. Please contact your site manager.";
     return err?.message || "Something went wrong. Please try again.";
 }
 
@@ -398,7 +503,7 @@ async function findWorkerByIdentity(colRef, identity) {
         const qLower = query(colRef, where("identityLower", "==", identity.toLowerCase()), limit(1));
         const sLower = await getDocs(qLower);
         if (!sLower.empty) return sLower.docs[0];
-    } catch { /* fallback to exact */ }
+    } catch { /* fallback */ }
     try {
         const qExact = query(colRef, where("identity", "==", identity), limit(1));
         const sExact = await getDocs(qExact);
@@ -451,13 +556,14 @@ function mergeWorkerDetails(target, data) {
     }
 }
 
-async function loadEmployeeProfile() {
+async function loadEmployeeProfile(showFeedback = false) {
     const adminId = state.adminId;
     const identity = state.identity;
     if (!identity) {
-        setAlert("profileStatus", "Your account does not have a linked worker identity yet. Please contact your employer.");
+        setAlert("profileStatus", "Your account does not have a Gate Pass No. linked yet. Please contact your site manager.");
         return;
     }
+    setAlert("profileStatus", "");
 
     const regCol = collection(db, "users", adminId, "workers");
     const attCol = collection(db, "attendance_module", "users", adminId, "attendance_workers", "all");
@@ -489,7 +595,6 @@ async function loadEmployeeProfile() {
         state.workerId = String(d0.workerId ?? "").trim() || foundDoc.id;
         state.foundInNormal = true;
 
-        // Load all 3 Normal docs by workerId; apply lowest -> highest so Normal Payroll Master wins.
         const [regRes, attRes, payRes] = await Promise.allSettled([
             getDoc(doc(db, "users", adminId, "workers", state.workerId)),
             getDoc(doc(db, "attendance_module", "users", adminId, "attendance_workers", "all", state.workerId)),
@@ -513,7 +618,6 @@ async function loadEmployeeProfile() {
             }
         }
     } else {
-        // Not in Normal -> fall back to Govt Payroll Master only
         const govtDoc = await findWorkerByIdentity(govtCol, identity);
         if (govtDoc) {
             state.workerId = govtDoc.id;
@@ -528,7 +632,9 @@ async function loadEmployeeProfile() {
 
     state.profileData = merged;
     state.profileSource = state.workerId ? sourceLabel : "--";
+    $("profileUpdatedText").textContent = `Updated at ${formatNowTime()}`;
     renderProfile();
+    if (showFeedback) showToast("Profile updated");
 }
 
 function renderProfile() {
@@ -544,13 +650,12 @@ function renderProfile() {
     $("heroAvatarInitials").classList.remove("hidden");
     $("heroAvatarImg").classList.add("hidden");
     if (photoCandidates.length) {
-        applyImageWithFallback($("heroAvatarImg"), photoCandidates, () => {
-            $("heroAvatarInitials").classList.remove("hidden");
-        });
-        $("heroAvatarImg").onload = () => {
-            $("heroAvatarImg").classList.remove("hidden");
-            $("heroAvatarInitials").classList.add("hidden");
-        };
+        applyImageWithFallback(
+            $("heroAvatarImg"),
+            photoCandidates,
+            () => $("heroAvatarInitials").classList.add("hidden"),
+            () => $("heroAvatarInitials").classList.remove("hidden")
+        );
     }
 
     $("profName").textContent = name;
@@ -566,9 +671,12 @@ function renderProfile() {
     const sigCandidates = resolveImageCandidates(p.sigPrimary, p.sigFallback);
     if (sigCandidates.length) {
         $("signatureBox").classList.remove("hidden");
-        applyImageWithFallback($("profSignatureImg"), sigCandidates, () => {
-            $("signatureBox").classList.add("hidden");
-        });
+        applyImageWithFallback(
+            $("profSignatureImg"),
+            sigCandidates,
+            null,
+            () => $("signatureBox").classList.add("hidden")
+        );
     } else {
         $("signatureBox").classList.add("hidden");
     }
@@ -587,7 +695,6 @@ function parseTransactionDateMillis(data) {
 
     const dateStr = String(data.date ?? "").trim();
     if (dateStr) {
-        // dd/MM/yyyy, dd-MM-yyyy, dd/MM/yy
         const dmy = dateStr.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
         if (dmy) {
             const d = parseInt(dmy[1], 10);
@@ -597,7 +704,6 @@ function parseTransactionDateMillis(data) {
             const dt = new Date(y, m, d);
             if (!Number.isNaN(dt.getTime())) return dt.getTime();
         }
-        // yyyy-MM-dd or yyyy/MM/dd
         const ymd = dateStr.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
         if (ymd) {
             const dt = new Date(parseInt(ymd[1], 10), parseInt(ymd[2], 10) - 1, parseInt(ymd[3], 10));
@@ -611,7 +717,7 @@ function parseTransactionDateMillis(data) {
     return Number.isFinite(addedAt) ? addedAt : 0;
 }
 
-async function loadAdvances() {
+async function loadAdvances(showFeedback = false) {
     if (state.advancesLoading) return;
     if (!state.workerId) {
         $("advancesLoading").classList.add("hidden");
@@ -645,9 +751,10 @@ async function loadAdvances() {
 
         populateAdvanceMonthFilter(rows);
         renderAdvances();
+        if (showFeedback) showToast("Advances updated");
     } catch (err) {
         console.error("Failed to load advances:", err);
-        $("advancesEmpty").textContent = "Unable to load advances right now.";
+        $("advancesEmpty").innerHTML = `<strong>Unable to load advances</strong><span>Please tap Refresh and try again.</span>`;
         $("advancesEmpty").classList.remove("hidden");
     } finally {
         state.advancesLoading = false;
@@ -690,7 +797,7 @@ function renderAdvances() {
     for (const r of filtered) total += safeDouble(r.amount);
 
     if (filter === "ALL") {
-        $("advanceFilterLabel").textContent = "Showing: All Time";
+        $("advanceFilterLabel").textContent = `Showing: All Time · Updated ${formatNowTime()}`;
     } else {
         const [y, m] = filter.split("-");
         $("advanceFilterLabel").textContent = `Showing: ${MONTH_SHORT[parseInt(m, 10) - 1] || m} ${y}`;
@@ -701,6 +808,7 @@ function renderAdvances() {
     const listEl = $("advancesList");
     if (!filtered.length) {
         listEl.innerHTML = "";
+        $("advancesEmpty").innerHTML = `<strong>No advances yet</strong><span>No advance payments were recorded for this selection.</span>`;
         $("advancesEmpty").classList.remove("hidden");
         return;
     }
@@ -740,6 +848,24 @@ function initAttendanceControls() {
     ).join("");
 }
 
+function shiftAttendanceMonth(delta) {
+    let y = parseInt($("attYearSelect").value, 10);
+    let m = parseInt($("attMonthSelect").value, 10) + delta;
+    if (m < 0) {
+        m = 11;
+        y -= 1;
+    } else if (m > 11) {
+        m = 0;
+        y += 1;
+    }
+    const ySel = $("attYearSelect");
+    const hasYear = Array.from(ySel.options).some((opt) => parseInt(opt.value, 10) === y);
+    if (!hasYear) return;
+    ySel.value = String(y);
+    $("attMonthSelect").value = String(m);
+    loadAttendance(false, false);
+}
+
 function classifyAttendanceStatus(rawStatus) {
     const s = String(rawStatus ?? ".").trim();
     const up = s.toUpperCase();
@@ -760,7 +886,7 @@ async function resolveAttendanceWorkerId() {
     return state.workerId || "";
 }
 
-async function loadAttendance(force = false) {
+async function loadAttendance(force = false, silent = false) {
     const year = parseInt($("attYearSelect").value, 10);
     const monthZero = parseInt($("attMonthSelect").value, 10);
     const ym = getMonthFolderKey(year, monthZero + 1);
@@ -769,17 +895,21 @@ async function loadAttendance(force = false) {
         return;
     }
 
-    $("attendanceLoading").classList.remove("hidden");
-    $("attendanceError").classList.add("hidden");
-    $("attendanceGrid").innerHTML = "";
+    if (!silent) {
+        $("attendanceLoading").classList.remove("hidden");
+        $("attendanceError").classList.add("hidden");
+        $("attendanceGrid").innerHTML = "";
+    }
 
     try {
         const attWorkerId = await resolveAttendanceWorkerId();
         if (!attWorkerId) {
-            $("attendanceError").textContent = "Attendance profile not found.";
-            $("attendanceError").classList.remove("hidden");
+            if (!silent) {
+                $("attendanceError").innerHTML = `<strong>No attendance record found</strong><span>Ask your site manager if your attendance is kept separately.</span>`;
+                $("attendanceError").classList.remove("hidden");
+            }
             state.attendanceDays = [];
-            renderAttendanceSummary([]);
+            renderAttendanceSummary([], year, monthZero);
             return;
         }
 
@@ -788,6 +918,7 @@ async function loadAttendance(force = false) {
         const dailyStatus = data.dailyStatus || {};
         const dailyOt = data.dailyOtDouble || {};
         const daysInMonth = new Date(year, monthZero + 1, 0).getDate();
+        const today = new Date();
 
         const days = [];
         for (let i = 1; i <= daysInMonth; i++) {
@@ -796,10 +927,14 @@ async function loadAttendance(force = false) {
             const dt = new Date(year, monthZero, i);
             const rawStatus = dailyStatus[keyPadded] ?? dailyStatus[keyPlain] ?? ".";
             const ot = safeDouble(dailyOt[keyPadded] ?? dailyOt[keyPlain] ?? 0);
+            const isToday = dt.getFullYear() === today.getFullYear()
+                && dt.getMonth() === today.getMonth()
+                && dt.getDate() === today.getDate();
             days.push({
                 day: keyPadded,
                 weekday: WEEKDAYS[dt.getDay()],
                 isSunday: dt.getDay() === 0,
+                isToday,
                 rawStatus: String(rawStatus ?? "."),
                 statusInfo: classifyAttendanceStatus(rawStatus),
                 otDouble: ot
@@ -808,18 +943,21 @@ async function loadAttendance(force = false) {
 
         state.attendanceDays = days;
         state.attendanceLoadedKey = ym;
-        $("attendanceSubtitle").textContent = `${MONTH_NAMES[monthZero + 1]} ${year} · Daily status and OT (2x) hours`;
+        $("attendanceSubtitle").textContent = `${MONTH_NAMES[monthZero + 1]} ${year} · Updated ${formatNowTime()}`;
         renderAttendance();
+        if (force && !silent) showToast("Attendance updated");
     } catch (err) {
         console.error("Failed to load attendance:", err);
-        $("attendanceError").textContent = "Unable to load attendance right now.";
-        $("attendanceError").classList.remove("hidden");
+        if (!silent) {
+            $("attendanceError").innerHTML = `<strong>Unable to load attendance</strong><span>Please tap Refresh and try again.</span>`;
+            $("attendanceError").classList.remove("hidden");
+        }
     } finally {
-        $("attendanceLoading").classList.add("hidden");
+        if (!silent) $("attendanceLoading").classList.add("hidden");
     }
 }
 
-function renderAttendanceSummary(days) {
+function renderAttendanceSummary(days, year, monthZero) {
     let p = 0, a = 0, hd = 0, h = 0, ot = 0;
     for (const d of days) {
         if (d.statusInfo.code === "P") p++;
@@ -837,10 +975,18 @@ function renderAttendanceSummary(days) {
     $("attHoliday").textContent = String(h);
     $("attOt").textContent = formatSimpleNumber(ot);
     $("attRate").textContent = `${rate}%`;
+
+    const now = new Date();
+    if (year === now.getFullYear() && monthZero === now.getMonth()) {
+        $("heroMonthRate").textContent = logged > 0 ? `${rate}%` : `${p}d`;
+    }
 }
 
 function renderAttendance() {
-    renderAttendanceSummary(state.attendanceDays);
+    const year = parseInt($("attYearSelect").value, 10);
+    const monthZero = parseInt($("attMonthSelect").value, 10);
+    renderAttendanceSummary(state.attendanceDays, year, monthZero);
+
     const filter = state.attendanceFilter;
     const filtered = state.attendanceDays.filter((d) => {
         if (filter === "PRESENT") return d.statusInfo.code === "P";
@@ -853,17 +999,17 @@ function renderAttendance() {
     const grid = $("attendanceGrid");
     if (!filtered.length) {
         grid.innerHTML = "";
-        $("attendanceError").textContent = "No days match the selected filter.";
+        $("attendanceError").innerHTML = `<strong>No days match this filter</strong><span>Tap <b>All Days</b> to view the full month.</span>`;
         $("attendanceError").classList.remove("hidden");
         return;
     }
     $("attendanceError").classList.add("hidden");
 
     grid.innerHTML = filtered.map((d) => `
-        <div class="day-card ${d.isSunday ? "sunday" : ""}">
+        <div class="day-card ${d.isSunday ? "sunday" : ""} ${d.isToday ? "today" : ""}">
             <div class="day-top">
                 <span class="day-num">${escapeHtml(d.day)}</span>
-                <span>${escapeHtml(d.weekday)}</span>
+                <span>${d.isToday ? "Today" : escapeHtml(d.weekday)}</span>
             </div>
             <span class="status-badge status-${escapeHtml(d.statusInfo.code)}">${escapeHtml(d.statusInfo.label)}</span>
             ${d.otDouble > 0 ? `<div class="ot-tag">OT: ${escapeHtml(formatSimpleNumber(d.otDouble))}h</div>` : ""}
@@ -973,8 +1119,7 @@ async function fetchPayslipCompanyDetails(isGovt) {
     const phone = String(raw.phone ?? "").trim();
     const email = stripPrefix(raw.email, "Email:");
     const address = stripPrefix(raw.address, "Address:");
-    const allBlank = !name && !phone && !email && !address;
-    if (allBlank) return { ...DEFAULT_PAYSLIP_COMPANY };
+    if (!name && !phone && !email && !address) return { ...DEFAULT_PAYSLIP_COMPANY };
 
     return {
         companyName: name || DEFAULT_PAYSLIP_COMPANY.companyName,
@@ -1000,7 +1145,7 @@ async function queryIdentityDocs(colRef, targetIdentity, targetLower, includeEmp
 }
 
 async function loadPayslips(monthsBack = 12, force = false) {
-    const totalMonths = monthsBack + 2; // +1 next month + current + monthsBack
+    const totalMonths = monthsBack + 2;
     if (!force && state.payslipsLoadedMonths >= totalMonths) {
         renderPayslips();
         return;
@@ -1012,7 +1157,7 @@ async function loadPayslips(monthsBack = 12, force = false) {
     $("payslipsLoading").classList.remove("hidden");
     $("payslipsEmpty").classList.add("hidden");
     $("payslipsList").innerHTML = "";
-    $("payslipsRangeText").textContent = `Showing recent ${totalMonths} months (Normal & Govt)`;
+    $("payslipsRangeText").textContent = `Checking recent ${totalMonths} months...`;
     $("loadMorePayslipsBtn").classList.toggle("hidden", monthsBack >= 34);
 
     try {
@@ -1020,7 +1165,6 @@ async function loadPayslips(monthsBack = 12, force = false) {
         const targetIdentity = state.identity.trim();
         const targetLower = targetIdentity.toLowerCase();
 
-        // Warm custom payslip company headers once
         await Promise.allSettled([fetchPayslipCompanyDetails(false), fetchPayslipCompanyDetails(true)]);
 
         const regIds = new Set();
@@ -1131,10 +1275,12 @@ async function loadPayslips(monthsBack = 12, force = false) {
         await Promise.allSettled(scanTasks);
         state.payslips = deduplicatePayslips(candidates, primaryRegIdsLower, primaryGovtIdsLower, resolvedIdentity);
         state.payslipsLoadedMonths = totalMonths;
+        $("payslipsRangeText").textContent = `Recent ${totalMonths} months · Updated ${formatNowTime()}`;
         renderPayslips();
+        if (force) showToast("Payslips updated");
     } catch (err) {
         console.error("Failed to load payslips:", err);
-        $("payslipsEmpty").textContent = "Unable to load payslips right now.";
+        $("payslipsEmpty").innerHTML = `<strong>Unable to load payslips</strong><span>Please tap Refresh and try again.</span>`;
         $("payslipsEmpty").classList.remove("hidden");
     } finally {
         $("payslipsLoading").classList.add("hidden");
@@ -1374,7 +1520,7 @@ function renderPayslipHtml(item, company) {
                 <div><strong>Name:</strong> ${escapeHtml(r.workerName || "")}</div>
                 <div><strong>Employee ID:</strong> ${escapeHtml(r.employeeId || "")}</div>
                 ${r.fatherSpouseName ? `<div><strong>Father/Mother/Spouse:</strong> ${escapeHtml(r.fatherSpouseName)}</div>` : ""}
-                <div><strong>Identity:</strong> ${escapeHtml(r.identity || "N/A")}</div>
+                <div><strong>Gate Pass No.:</strong> ${escapeHtml(r.identity || "N/A")}</div>
                 <div><strong>Designation:</strong> ${escapeHtml(r.designation || "N/A")}</div>
                 ${r.uanPf ? `<div><strong>UAN / PF:</strong> ${escapeHtml(r.uanPf)}</div>` : ""}
                 ${r.bankAccount ? `<div><strong>Bank A/C:</strong> ${escapeHtml(r.bankAccount)}</div>` : ""}
@@ -1417,6 +1563,7 @@ function renderPayslips() {
     const listEl = $("payslipsList");
     if (!state.payslips.length) {
         listEl.innerHTML = "";
+        $("payslipsEmpty").innerHTML = `<strong>No payslips found yet</strong><span>Tap <b>Load 36 Months</b> to check older records or ask your site manager.</span>`;
         $("payslipsEmpty").classList.remove("hidden");
         return;
     }
@@ -1425,9 +1572,10 @@ function renderPayslips() {
     listEl.innerHTML = state.payslips.map((item, idx) => {
         const r = item.record;
         const period = formatWagePeriod(r.month, r.year);
-        const net = item.isGovt ? buildGovtFormVRows(r).netPaid : computeNormalSlipNumbers(r).displayNet;
-        const earn = item.isGovt ? buildGovtFormVRows(r).grossPayable : computeNormalSlipNumbers(r).displayEarnings;
-        const ded = item.isGovt ? buildGovtFormVRows(r).totalDeductions : computeNormalSlipNumbers(r).displayDeductions;
+        const calc = item.isGovt ? buildGovtFormVRows(r) : computeNormalSlipNumbers(r);
+        const net = item.isGovt ? calc.netPaid : calc.displayNet;
+        const earn = item.isGovt ? calc.grossPayable : calc.displayEarnings;
+        const ded = item.isGovt ? calc.totalDeductions : calc.displayDeductions;
         return `
             <article class="payslip-card">
                 <div class="payslip-head">
@@ -1438,7 +1586,7 @@ function renderPayslips() {
                     <span class="module-badge ${item.isGovt ? "module-govt" : "module-normal"}">${item.isGovt ? "GOVT FORM-V" : "REGULAR"}</span>
                 </div>
                 <div class="payslip-metrics">
-                    <div><span>Gross / Earnings</span><strong>₹${escapeHtml(formatMoney(earn))}</strong></div>
+                    <div><span>Gross Earnings</span><strong>₹${escapeHtml(formatMoney(earn))}</strong></div>
                     <div><span>Deductions</span><strong>₹${escapeHtml(formatMoney(ded))}</strong></div>
                 </div>
                 <div class="payslip-net">
@@ -1483,73 +1631,118 @@ function closeModal(id) {
 // ============================================================================
 
 function switchTab(tabName) {
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
+    document.querySelectorAll(".tab-btn, .bnav-btn").forEach((btn) => {
         const active = btn.dataset.tab === tabName;
         btn.classList.toggle("active", active);
-        btn.setAttribute("aria-selected", active ? "true" : "false");
+        if (btn.getAttribute("role") === "tab") {
+            btn.setAttribute("aria-selected", active ? "true" : "false");
+        }
     });
     document.querySelectorAll(".tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
     });
 
-    if (tabName === "advances" && !state.advancesLoaded) loadAdvances();
-    if (tabName === "attendance" && !state.attendanceLoadedKey) loadAttendance(false);
+    if (tabName === "advances" && !state.advancesLoaded) loadAdvances(false);
+    if (tabName === "attendance" && !state.attendanceLoadedKey) loadAttendance(false, false);
     if (tabName === "payslips" && state.payslipsLoadedMonths === 0) loadPayslips(12, false);
 }
 
-// Login form
-$("toggleLoginPassword").addEventListener("click", () => {
-    const input = $("loginPassword");
-    const show = input.type === "password";
-    input.type = show ? "text" : "password";
-    $("toggleLoginPassword").textContent = show ? "Hide" : "Show";
+// Password visibility toggles (login + modal)
+document.querySelectorAll("[data-toggle-pwd]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        const input = $(btn.dataset.togglePwd);
+        if (!input) return;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.textContent = show ? "Hide" : "Show";
+    });
 });
 
+// Gate Pass / Domain helper events
+$("loginEmail").addEventListener("input", updateEmailPreview);
+$("toggleDomainEditorBtn").addEventListener("click", () => {
+    const row = $("domainEditorRow");
+    const isHidden = row.classList.contains("hidden");
+    row.classList.toggle("hidden", !isHidden);
+    if (isHidden) {
+        $("domainInput").value = state.emailDomain;
+        $("domainInput").focus();
+    }
+});
+$("saveDomainBtn").addEventListener("click", () => {
+    saveCachedDomain($("domainInput").value);
+    $("domainEditorRow").classList.add("hidden");
+    showToast(`Domain set to ${state.emailDomain}`);
+});
+
+// Login form
 $("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const email = $("loginEmail").value.trim();
+    const rawId = $("loginEmail").value.trim();
     const password = $("loginPassword").value;
-    if (!email || !password) {
-        setAlert("loginError", "Please enter both email and password.");
+    if (!rawId || !password) {
+        setAlert("loginError", "Please enter both your Gate Pass No. and password.");
         return;
     }
 
+    const formattedEmail = buildLoginEmail(rawId);
     const btn = $("loginSubmitBtn");
     btn.disabled = true;
     btn.querySelector(".btn-label").textContent = "Signing In...";
     setAlert("loginError", "");
-    state.signingInFromForm = true;
 
     try {
-        await signInWithEmailAndPassword(auth, email, password);
+        await signInWithEmailAndPassword(auth, formattedEmail, password);
         $("loginPassword").value = "";
     } catch (err) {
         setAlert("loginError", mapAuthError(err));
     } finally {
-        state.signingInFromForm = false;
         btn.disabled = false;
         btn.querySelector(".btn-label").textContent = "Sign In";
     }
 });
 
-// Logout buttons
-$("logoutBtn").addEventListener("click", () => signOut(auth));
+// Logout confirmation modal
+$("logoutBtn").addEventListener("click", () => $("logoutModal").classList.remove("hidden"));
+$("closeLogoutModalBtn").addEventListener("click", () => closeModal("logoutModal"));
+$("cancelLogoutBtn").addEventListener("click", () => closeModal("logoutModal"));
+$("confirmLogoutBtn").addEventListener("click", () => {
+    closeModal("logoutModal");
+    signOut(auth);
+});
+$("logoutModal").addEventListener("click", (e) => {
+    if (e.target === $("logoutModal")) closeModal("logoutModal");
+});
 $("expiredLogoutBtn").addEventListener("click", () => signOut(auth));
 
-// Tabs
-document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+// Tabs + quick jump cards
+document.querySelectorAll(".tab-btn, .bnav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        switchTab(btn.dataset.tab);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
 });
+document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        switchTab(btn.dataset.jumpTab);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+});
+
+// Profile refresh
+$("refreshProfileBtn").addEventListener("click", () => loadEmployeeProfile(true));
 
 // Advances controls
 $("advanceMonthFilter").addEventListener("change", renderAdvances);
-$("refreshAdvancesBtn").addEventListener("click", loadAdvances);
+$("refreshAdvancesBtn").addEventListener("click", () => loadAdvances(true));
 
 // Attendance controls
 initAttendanceControls();
-$("attMonthSelect").addEventListener("change", () => loadAttendance(false));
-$("attYearSelect").addEventListener("change", () => loadAttendance(false));
-$("refreshAttendanceBtn").addEventListener("click", () => loadAttendance(true));
+$("attPrevMonthBtn").addEventListener("click", () => shiftAttendanceMonth(-1));
+$("attNextMonthBtn").addEventListener("click", () => shiftAttendanceMonth(1));
+$("attMonthSelect").addEventListener("change", () => loadAttendance(false, false));
+$("attYearSelect").addEventListener("change", () => loadAttendance(false, false));
+$("refreshAttendanceBtn").addEventListener("click", () => loadAttendance(true, false));
 $("attFilterRow").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-filter]");
     if (!btn) return;
@@ -1630,13 +1823,22 @@ $("passwordForm").addEventListener("submit", async (e) => {
         const cred = EmailAuthProvider.credential(user.email, currentPwd);
         await reauthenticateWithCredential(user, cred);
         await updatePassword(user, newPwd);
-        await setDoc(doc(db, "users", user.uid), {
-            customPasswordSet: true,
-            lastPasswordUpdate: Date.now()
-        }, { merge: true });
+
+        // Optional metadata stamp: ignore permission-denied when strict read-only employee rules are active.
+        try {
+            await setDoc(doc(db, "users", user.uid), {
+                customPasswordSet: true,
+                lastPasswordUpdate: Date.now()
+            }, { merge: true });
+        } catch (metaErr) {
+            if (metaErr?.code !== "permission-denied") {
+                console.warn("Password metadata update skipped:", metaErr);
+            }
+        }
 
         $("passwordForm").reset();
-        setAlert("passwordSuccess", "Personal password updated successfully.");
+        setAlert("passwordSuccess", "Your password has been updated.");
+        showToast("Password updated");
     } catch (err) {
         setAlert("passwordError", mapAuthError(err));
     } finally {
@@ -1645,7 +1847,10 @@ $("passwordForm").addEventListener("submit", async (e) => {
     }
 });
 
-// Boot auth observer
+// Init domain preview + boot auth observer
+updateEmailPreview();
+fetchEmailDomainInBackground();
+
 onAuthStateChanged(auth, (user) => {
     if (user) {
         handleSignedInUser(user);
