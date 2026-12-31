@@ -1289,14 +1289,16 @@ html[data-theme="dark"] .term-primary {
 
 .ps-actions-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
     margin-top: 8px;
 }
 
 .ps-actions-row button {
     height: 36px;
-    font-size: 12px;
+    font-size: 11px;
+    padding: 0 6px;
+    white-space: nowrap;
 }
 
 /* ================================================================= */

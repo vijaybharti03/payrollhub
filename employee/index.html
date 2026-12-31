@@ -464,11 +464,12 @@
                 <h3 id="payslipModalTitle" class="dialog-title">Payslip Details</h3>
                 <button type="button" id="closePayslipModalBtn" class="icon-close" aria-label="Close">&times;</button>
             </div>
-            <p class="dialog-hint">Tap <strong>PDF Slip</strong> and choose &ldquo;Save as PDF&rdquo; to download.</p>
+            <p class="dialog-hint">Tap <strong>Open PDF</strong> to view or <strong>Download</strong> to save the exact PDF slip.</p>
             <div id="payslipModalBody" class="dialog-scroll-body"></div>
             <div class="dialog-actions-right mt-12">
                 <button type="button" id="closePayslipModalBtn2" class="text-btn-muted">Close</button>
-                <button type="button" id="printPayslipBtn" class="m3-btn-green m3-btn-sm">PDF SLIP</button>
+                <button type="button" id="openPayslipPdfBtn" class="m3-btn-primary m3-btn-sm">OPEN PDF</button>
+                <button type="button" id="downloadPayslipPdfBtn" class="m3-btn-green m3-btn-sm">DOWNLOAD</button>
             </div>
         </div>
     </div>
@@ -516,6 +517,7 @@
     <!-- PRINT-ONLY PAYSLIP CONTAINER -->
     <section id="printPayslipRoot" class="print-only" aria-hidden="true"></section>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script type="module" src="app.js"></script>
 </body>
 </html>

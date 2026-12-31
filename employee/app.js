@@ -25,6 +25,12 @@ import {
     DEFAULT_EMAIL_DOMAIN,
     DEFAULT_PAYSLIP_COMPANY
 } from "./firebase-config.js";
+import {
+    downloadPayslipPdfFile,
+    openPayslipPdfInTab,
+    formatWagePeriod,
+    formatDateOfIssue
+} from "./pdf-generator.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -239,21 +245,6 @@ async function refreshAdminDomainAfterLogin(adminId) {
 // ============================================================================
 // DATE & IMAGE HELPERS
 // ============================================================================
-
-// Always 1st of the following month (dd/MM/yyyy), matching Android PdfSlipGenerator & GovtPdfSlipGenerator
-function formatDateOfIssue(month, year) {
-    if (month >= 1 && month <= 12 && year > 0) {
-        const nextMonth = month === 12 ? 1 : month + 1;
-        const nextYear = month === 12 ? year + 1 : year;
-        return `01/${pad2(nextMonth)}/${String(nextYear).padStart(4, "0")}`;
-    }
-    const now = new Date();
-    return `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()}`;
-}
-
-function formatWagePeriod(month, year) {
-    return (month >= 1 && month <= 12 && year > 0) ? `${MONTH_NAMES[month]} ${year}` : `${month}/${year}`;
-}
 
 function stripPrefix(value, prefix) {
     const trimmed = String(value ?? "").trim();
@@ -1098,6 +1089,17 @@ function deduplicatePayslips(candidates, primaryRegIdsLower, primaryGovtIdsLower
     );
 }
 
+function getEffectiveCompanySync(isGovt) {
+    const raw = isGovt ? state.payslipsDetailsCache.govt : state.payslipsDetailsCache.normal;
+    if (!raw || typeof raw !== "object") return { ...DEFAULT_PAYSLIP_COMPANY };
+    const name = String(raw.companyName ?? "").trim();
+    const phone = String(raw.phone ?? "").trim();
+    const email = stripPrefix(raw.email, "Email:");
+    const address = stripPrefix(raw.address, "Address:");
+    if (!name && !phone && !email && !address) return { ...DEFAULT_PAYSLIP_COMPANY };
+    return { companyName: name || DEFAULT_PAYSLIP_COMPANY.companyName, phone, email, address };
+}
+
 async function fetchPayslipCompanyDetails(isGovt) {
     const adminId = state.adminId;
     if (state.payslipsDetailsCache.loadedForAdmin !== adminId) {
@@ -1113,15 +1115,7 @@ async function fetchPayslipCompanyDetails(isGovt) {
             state.payslipsDetailsCache = { normal: null, govt: null, loadedForAdmin: adminId };
         }
     }
-    const raw = isGovt ? state.payslipsDetailsCache.govt : state.payslipsDetailsCache.normal;
-    if (!raw || typeof raw !== "object") return { ...DEFAULT_PAYSLIP_COMPANY };
-
-    const name = String(raw.companyName ?? "").trim();
-    const phone = String(raw.phone ?? "").trim();
-    const email = stripPrefix(raw.email, "Email:");
-    const address = stripPrefix(raw.address, "Address:");
-    if (!name && !phone && !email && !address) return { ...DEFAULT_PAYSLIP_COMPANY };
-    return { companyName: name || DEFAULT_PAYSLIP_COMPANY.companyName, phone, email, address };
+    return getEffectiveCompanySync(isGovt);
 }
 
 async function queryIdentityDocs(colRef, targetIdentity, targetLower, includeEmpId) {
@@ -1441,12 +1435,18 @@ function renderPayslipHtml(item, company) {
                 <div><strong>Name:</strong> ${escapeHtml(r.workerName || "")}</div>
                 <div><strong>Employee ID:</strong> ${escapeHtml(r.employeeId || "")}</div>
                 ${r.fatherSpouseName ? `<div><strong>Father/Mother/Spouse:</strong> ${escapeHtml(r.fatherSpouseName)}</div>` : ""}
-                <div><strong>Gate Pass No.:</strong> ${escapeHtml(r.identity || "N/A")}</div>
+                <div><strong>Identity:</strong> ${escapeHtml(r.identity || "N/A")}</div>
                 <div><strong>Designation:</strong> ${escapeHtml(r.designation || "N/A")}</div>
-                ${r.uanPf ? `<div><strong>UAN / PF:</strong> ${escapeHtml(r.uanPf)}</div>` : ""}
+                ${r.uanPf ? `<div><strong>UAN:</strong> ${escapeHtml(r.uanPf)}</div>` : ""}
                 ${r.bankAccount ? `<div><strong>Bank A/C:</strong> ${escapeHtml(r.bankAccount)}</div>` : ""}
+                <div><strong>Site:</strong> ${escapeHtml(r.siteId || "")}</div>
+                ${r.section ? `<div><strong>Section:</strong> ${escapeHtml(r.section)}</div>` : ""}
+                <div><strong>Monthly Rate:</strong> ₹${escapeHtml(formatMoney(safeDouble(r.currentMonthRate) > 0 ? r.currentMonthRate : r.monthlyRate))}</div>
+                <div><strong>Hourly Rate:</strong> ₹${escapeHtml(r.hourlyRate === undefined || r.hourlyRate === null ? "" : formatMoney(r.hourlyRate))}</div>
                 <div><strong>Present Days:</strong> ${escapeHtml(formatSimpleNumber(r.presentDays))}</div>
                 <div><strong>Total Hours:</strong> ${escapeHtml(formatSimpleNumber(r.totalHours))}</div>
+                ${safeDouble(r.currentMonthStandardDays ?? r.standardDays) > 0 ? `<div><strong>Std Days:</strong> ${escapeHtml(formatSimpleNumber(safeDouble(r.currentMonthStandardDays) > 0 ? r.currentMonthStandardDays : r.standardDays))}</div>` : ""}
+                ${safeDouble(r.currentMonthStandardHours ?? r.standardHours) > 0 ? `<div><strong>Std Hours/Day:</strong> ${escapeHtml(formatSimpleNumber(safeDouble(r.currentMonthStandardHours) > 0 ? r.currentMonthStandardHours : r.standardHours))}</div>` : ""}
                 <div><strong>Overtime Hours (1x):</strong> ${escapeHtml(formatSimpleNumber(r.overtimeHours))}</div>
                 ${n.otDoubleHrs > 0 ? `<div><strong>OT Double (2x):</strong> ${escapeHtml(formatSimpleNumber(n.otDoubleHrs))} hrs</div>` : ""}
             </div>
@@ -1512,12 +1512,16 @@ function renderPayslips() {
                 <div class="m3-divider" style="margin:10px 0 6px;"></div>
                 <div class="ps-actions-row">
                     <button type="button" class="m3-btn-tonal" data-view-slip="${idx}">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                         DETAILS
                     </button>
-                    <button type="button" class="m3-btn-green" data-print-slip="${idx}">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        PDF SLIP
+                    <button type="button" class="m3-btn-primary m3-btn-sm" data-open-pdf="${idx}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                        OPEN PDF
+                    </button>
+                    <button type="button" class="m3-btn-green" data-download-pdf="${idx}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        SAVE PDF
                     </button>
                 </div>
             </article>
@@ -1538,12 +1542,30 @@ async function openPayslipModal(idx) {
     $("payslipModal").classList.remove("hidden");
 }
 
-async function printPayslip(idx) {
+function handleOpenPayslipPdf(idx) {
     const item = idx !== undefined ? state.payslips[idx] : state.activePayslip;
     if (!item) return;
-    const company = await fetchPayslipCompanyDetails(item.isGovt);
-    $("printPayslipRoot").innerHTML = renderPayslipHtml(item, company);
-    window.print();
+    try {
+        const company = getEffectiveCompanySync(item.isGovt);
+        const res = openPayslipPdfInTab(item.record, item.isGovt, company);
+        showToast(res.opened ? `Opened ${res.fileName}` : `Saved ${res.fileName}`);
+    } catch (err) {
+        console.error("Failed to open PDF:", err);
+        showToast(err?.message || "Could not open PDF.");
+    }
+}
+
+function handleDownloadPayslipPdf(idx) {
+    const item = idx !== undefined ? state.payslips[idx] : state.activePayslip;
+    if (!item) return;
+    try {
+        const company = getEffectiveCompanySync(item.isGovt);
+        const fileName = downloadPayslipPdfFile(item.record, item.isGovt, company);
+        showToast(`Downloaded ${fileName}`);
+    } catch (err) {
+        console.error("Failed to download PDF:", err);
+        showToast(err?.message || "Could not download PDF.");
+    }
 }
 
 function closeModal(id) {
@@ -1694,12 +1716,15 @@ $("loadMorePayslipsBtn").addEventListener("click", () => loadPayslips(34, true))
 $("payslipsList").addEventListener("click", (e) => {
     const viewBtn = e.target.closest("[data-view-slip]");
     if (viewBtn) { openPayslipModal(parseInt(viewBtn.dataset.viewSlip, 10)); return; }
-    const printBtn = e.target.closest("[data-print-slip]");
-    if (printBtn) printPayslip(parseInt(printBtn.dataset.printSlip, 10));
+    const openBtn = e.target.closest("[data-open-pdf]");
+    if (openBtn) { handleOpenPayslipPdf(parseInt(openBtn.dataset.openPdf, 10)); return; }
+    const dlBtn = e.target.closest("[data-download-pdf]");
+    if (dlBtn) handleDownloadPayslipPdf(parseInt(dlBtn.dataset.downloadPdf, 10));
 });
 $("closePayslipModalBtn").addEventListener("click", () => closeModal("payslipModal"));
 $("closePayslipModalBtn2").addEventListener("click", () => closeModal("payslipModal"));
-$("printPayslipBtn").addEventListener("click", () => printPayslip());
+$("openPayslipPdfBtn").addEventListener("click", () => handleOpenPayslipPdf());
+$("downloadPayslipPdfBtn").addEventListener("click", () => handleDownloadPayslipPdf());
 
 // Change Password modal
 $("openPasswordModalBtn").addEventListener("click", () => {
