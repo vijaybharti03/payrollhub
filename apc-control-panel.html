@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <title>APC Control Panel — Updates &amp; Ads</title>
+    <link rel="icon" type="image/png" href="employee/logo.png">
+    <link rel="apple-touch-icon" href="employee/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --border: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --primary: #0066cc;
+            --primary-hover: #0052a3;
+            --primary-soft: #e0f2fe;
+            --success: #059669;
+            --success-soft: #d1fae5;
+            --warning: #b45309;
+            --warning-soft: #fef3c7;
+            --warning-border: #fcd34d;
+            --danger: #dc2626;
+            --danger-soft: #fee2e2;
+            --danger-border: #fca5a5;
+            --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+            --radius: 14px;
+        }
+
+        [data-theme="dark"] {
+            --bg: #0b1220;
+            --surface: #131c2e;
+            --surface-alt: #1a263b;
+            --border: #25334d;
+            --border-strong: #334565;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --primary: #3b9eff;
+            --primary-hover: #60b2ff;
+            --primary-soft: rgba(59, 158, 255, 0.16);
+            --success: #34d399;
+            --success-soft: rgba(16, 185, 129, 0.16);
+            --warning: #fbbf24;
+            --warning-soft: rgba(245, 158, 11, 0.15);
+            --warning-border: rgba(251, 191, 36, 0.45);
+            --danger: #f87171;
+            --danger-soft: rgba(239, 68, 68, 0.16);
+            --danger-border: rgba(248, 113, 113, 0.45);
+            --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100dvh;
+            line-height: 1.45;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: calc(28px + env(safe-area-inset-bottom));
+        }
+
+        .hidden { display: none !important; }
+
+        /* Sticky Header */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        .topbar-inner {
+            max-width: 720px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand img {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            object-fit: contain;
+            background: #ffffff;
+            padding: 3px;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .brand-text {
+            min-width: 0;
+        }
+
+        .brand-title {
+            font-size: 0.98rem;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .brand-sub {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            height: 38px;
+            min-width: 38px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface-alt);
+            color: var(--text);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* Layout Container */
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 16px 14px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: var(--shadow);
+            margin-bottom: 14px;
+        }
+
+        .card-title {
+            font-size: 1.02rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .card-desc {
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        /* Login View */
+        .login-wrap {
+            max-width: 420px;
+            margin: 28px auto 0;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .login-header img {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            background: #ffffff;
+            padding: 6px;
+            border: 1px solid var(--border);
+            margin-bottom: 10px;
+            box-shadow: var(--shadow);
+        }
+
+        .login-header h1 {
+            font-size: 1.35rem;
+            font-weight: 800;
+        }
+
+        .login-header p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Forms */
+        .field {
+            margin-bottom: 14px;
+        }
+
+        .field:last-child {
+            margin-bottom: 0;
+        }
+
+        .field-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        label {
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: var(--text);
+            display: block;
+        }
+
+        .field-hint {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        input[type="email"],
+        input[type="password"],
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            min-height: 46px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface-alt);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.96rem;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input.mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.86rem;
+        }
+
+        textarea {
+            min-height: 82px;
+            resize: vertical;
+        }
+
+        input:focus,
+        textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-soft);
+        }
+
+        input.invalid {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 3px var(--danger-soft);
+        }
+
+        .input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group input {
+            flex: 1;
+        }
+
+        .stepper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stepper input {
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+
+        .step-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface-alt);
+            color: var(--text);
+            font-size: 1.25rem;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .step-btn:active {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+        }
+
+        /* Toggle Switch Row */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toggle-row:last-child {
+            border-bottom: none;
+            padding-bottom: 2px;
+        }
+
+        .toggle-row:first-child {
+            padding-top: 2px;
+        }
+
+        .toggle-row.master-toggle {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+
+        .toggle-info {
+            min-width: 0;
+        }
+
+        .toggle-title {
+            font-size: 0.94rem;
+            font-weight: 700;
+        }
+
+        .toggle-desc {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background: var(--border-strong);
+            border-radius: 999px;
+            transition: background 0.2s ease;
+        }
+
+        .slider::before {
+            content: "";
+            position: absolute;
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            transition: transform 0.2s ease;
+        }
+
+        .switch input:checked + .slider {
+            background: var(--primary);
+        }
+
+        .switch input:checked + .slider::before {
+            transform: translateX(22px);
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            min-height: 48px;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.96rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.15s ease, transform 0.1s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.985);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background: var(--surface-alt);
+            color: var(--text);
+            border: 1px solid var(--border-strong);
+        }
+
+        .btn-inline {
+            width: auto;
+            min-height: 32px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            border-radius: 8px;
+        }
+
+        .btn-danger-outline {
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid var(--danger-border);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 6px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow);
+        }
+
+        .tab-btn {
+            min-height: 44px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 102, 204, 0.25);
+        }
+
+        /* Status & Alerts */
+        .alert {
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            margin-bottom: 12px;
+            border: 1px solid transparent;
+            line-height: 1.45;
+        }
+
+        .alert-info {
+            background: var(--primary-soft);
+            border-color: var(--border);
+            color: var(--text);
+        }
+
+        .alert-warn {
+            background: var(--warning-soft);
+            border-color: var(--warning-border);
+            color: var(--warning);
+        }
+
+        .alert-danger {
+            background: var(--danger-soft);
+            border-color: var(--danger-border);
+            color: var(--danger);
+        }
+
+        .alert-success {
+            background: var(--success-soft);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        /* Admin Pill Bar */
+        .admin-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+        }
+
+        .admin-meta {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .admin-email {
+            font-size: 0.88rem;
+            font-weight: 700;
+            word-break: break-all;
+        }
+
+        .admin-uid {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            word-break: break-all;
+            margin-top: 2px;
+        }
+
+        .admin-strip-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Update Preview Grid */
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .preview-chip {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 8px;
+            text-align: center;
+        }
+
+        .preview-ver {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .preview-action {
+            font-size: 0.8rem;
+            font-weight: 800;
+            margin-top: 3px;
+        }
+
+        .preview-action.none { color: var(--text-muted); }
+        .preview-action.flexible { color: var(--primary); }
+        .preview-action.immediate { color: var(--danger); }
+
+        .meta-stamp {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        /* Details / Raw JSON */
+        details {
+            margin-top: 10px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface-alt);
+            padding: 8px 12px;
+        }
+
+        summary {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        pre {
+            margin-top: 8px;
+            font-size: 0.75rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: var(--text);
+        }
+
+        .error-text {
+            font-size: 0.76rem;
+            color: var(--danger);
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        .warn-text {
+            font-size: 0.76rem;
+            color: var(--warning);
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        .char-counter {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(18px + env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            z-index: 50;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            max-width: calc(100vw - 28px);
+            text-align: center;
+        }
+
+        .toast.success { background: #065f46; }
+        .toast.error { background: #991b1b; }
+
+        .version-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .preview-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <img src="employee/logo.png" alt="APC Logo">
+                <div class="brand-text">
+                    <div class="brand-title">APC Control Panel</div>
+                    <div class="brand-sub">Updates &amp; Ads Manager</div>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Toggle theme" title="Toggle theme">Theme</button>
+                <button type="button" class="icon-btn hidden" id="signOutBtn">Sign out</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Loading State -->
+        <section id="authCheckingCard" class="card" style="text-align:center; padding: 36px 16px;">
+            <p style="font-weight:700;">Checking admin session…</p>
+            <p class="card-desc" style="margin-bottom:0; margin-top:6px;">Connecting to Firebase project <code>workeradvance-f6cc5</code></p>
+        </section>
+
+        <!-- Login View -->
+        <section id="loginView" class="login-wrap hidden">
+            <div class="login-header">
+                <img src="employee/logo.png" alt="APC Payroll Employee Logo">
+                <h1>Admin Sign In</h1>
+                <p>Manage Play Store updates &amp; AdMob units for <strong>APC Payroll Employee</strong></p>
+            </div>
+
+            <div class="card">
+                <div id="loginAlert" class="alert alert-danger hidden"></div>
+                <form id="loginForm">
+                    <div class="field">
+                        <label for="loginEmail">Admin Email</label>
+                        <input type="email" id="loginEmail" autocomplete="username" placeholder="admin@ap.com" required>
+                    </div>
+                    <div class="field">
+                        <label for="loginPassword">Password</label>
+                        <div class="input-group">
+                            <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Enter password" required>
+                            <button type="button" class="icon-btn" id="togglePwBtn" style="height:46px; min-width:56px;">Show</button>
+                        </div>
+                    </div>
+                    <div class="field" style="margin-top:18px;">
+                        <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Sign In to Control Panel</button>
+                    </div>
+                </form>
+            </div>
+            <p class="meta-stamp">Secured by Firebase Authentication &amp; Firestore Security Rules. Employee accounts are blocked.</p>
+        </section>
+
+        <!-- Authenticated Admin Dashboard -->
+        <section id="dashboardView" class="hidden">
+
+            <div class="card admin-strip">
+                <div class="admin-meta">
+                    <div class="admin-email" id="adminEmailText">—</div>
+                    <div class="admin-uid">UID: <span id="adminUidText">—</span></div>
+                </div>
+                <div class="admin-strip-actions">
+                    <button type="button" class="btn btn-secondary btn-inline" id="copyUidBtn">Copy UID</button>
+                    <button type="button" class="btn btn-secondary btn-inline" id="refreshBtn">Refresh</button>
+                </div>
+            </div>
+
+            <div id="globalBanner" class="alert hidden"></div>
+
+            <!-- Mobile-Friendly Tab Switch -->
+            <div class="tabs" role="tablist">
+                <button type="button" class="tab-btn active" id="tabUpdatesBtn" role="tab" aria-selected="true">Play Updates</button>
+                <button type="button" class="tab-btn" id="tabAdsBtn" role="tab" aria-selected="false">AdMob Ads</button>
+            </div>
+
+            <!-- TAB 1: Google Play In-App Updates -->
+            <div id="panelUpdates" role="tabpanel">
+                <div class="card">
+                    <div class="card-title">
+                        <span>Google Play In-App Updates</span>
+                        <span class="version-badge">update_config</span>
+                    </div>
+                    <p class="card-desc">Controls <code>app_config/update_config</code>. Mandatory updates only block employees if Google Play also confirms a newer version is available on their device.</p>
+
+                    <div class="toggle-row master-toggle">
+                        <div class="toggle-info">
+                            <div class="toggle-title">Updates Enabled</div>
+                            <div class="toggle-desc">Master switch — turn off to stop all update prompts immediately</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="updEnabled" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="grid-2" style="margin-top:12px;">
+                        <div class="field">
+                            <label for="updMinRequired">Min Required Version Code (Mandatory)</label>
+                            <div class="stepper">
+                                <button type="button" class="step-btn" data-target="updMinRequired" data-delta="-1" aria-label="Decrease minimum required version">−</button>
+                                <input type="number" id="updMinRequired" inputmode="numeric" min="0" step="1" value="0">
+                                <button type="button" class="step-btn" data-target="updMinRequired" data-delta="1" aria-label="Increase minimum required version">+</button>
+                            </div>
+                            <div class="field-hint">Versions strictly below get full-screen <strong>IMMEDIATE</strong> update.</div>
+                        </div>
+
+                        <div class="field">
+                            <label for="updLatest">Latest Version Code (Optional)</label>
+                            <div class="stepper">
+                                <button type="button" class="step-btn" data-target="updLatest" data-delta="-1" aria-label="Decrease latest version">−</button>
+                                <input type="number" id="updLatest" inputmode="numeric" min="0" step="1" value="0">
+                                <button type="button" class="step-btn" data-target="updLatest" data-delta="1" aria-label="Increase latest version">+</button>
+                            </div>
+                            <div class="field-hint">Versions strictly below get optional <strong>FLEXIBLE</strong> update.</div>
+                        </div>
+                    </div>
+
+                    <div id="updOrderWarning" class="alert alert-warn hidden" style="margin-top:10px; margin-bottom:10px;">
+                        <strong>Heads up:</strong> Min Required Version is higher than Latest Version.
+                        <button type="button" class="btn btn-secondary btn-inline" id="matchLatestBtn" style="margin-left:8px;">Match Latest</button>
+                    </div>
+
+                    <div class="field" style="margin-top:12px;">
+                        <div class="field-label-row">
+                            <label for="updMessage">Mandatory Update Message (Optional)</label>
+                            <span class="char-counter" id="updMsgCount">0 / 240</span>
+                        </div>
+                        <textarea id="updMessage" maxlength="240" placeholder="A newer version of APC Payroll Employee is required to continue."></textarea>
+                        <div class="field-hint">Shown if a user cancels the mandatory Play Store screen.</div>
+                    </div>
+
+                    <div style="margin-top:14px;">
+                        <label style="font-size:0.8rem; color:var(--text-muted);">Live Impact Preview (assuming Play Store has an update available)</label>
+                        <div class="preview-grid" id="updatePreviewGrid"></div>
+                    </div>
+
+                    <div style="margin-top:16px;">
+                        <button type="button" class="btn btn-primary" id="saveUpdatesBtn">Save Update Settings</button>
+                    </div>
+                    <div class="meta-stamp" id="updLastUpdated">Not loaded yet</div>
+
+                    <details>
+                        <summary>View raw Firestore values</summary>
+                        <pre id="updRawJson">{}</pre>
+                    </details>
+                </div>
+            </div>
+
+            <!-- TAB 2: AdMob Remote Config -->
+            <div id="panelAds" class="hidden" role="tabpanel">
+                <div class="alert alert-info">
+                    <strong>Note:</strong> Ad unit IDs and toggles update live without rebuilding. Only the AdMob <strong>App ID</strong> (<code>ca-app-pub-...~...</code> with a tilde <code>~</code>) requires rebuilding the APK/AAB.
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span>Ad Format Toggles</span>
+                        <span class="version-badge">ads_config</span>
+                    </div>
+                    <p class="card-desc">Controls <code>app_config/ads_config</code>. Changes apply on next app launch (or retry after 60s).</p>
+
+                    <div class="toggle-row master-toggle">
+                        <div class="toggle-info">
+                            <div class="toggle-title">Global Ads Enabled</div>
+                            <div class="toggle-desc">Master kill switch — turn off to disable all ads instantly</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="adsGlobalEnabled" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-row">
+                        <div class="toggle-info">
+                            <div class="toggle-title">Banner Ads</div>
+                            <div class="toggle-desc">Adaptive footer banner on allowed portal screens</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="adsBannerEnabled" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-row">
+                        <div class="toggle-info">
+                            <div class="toggle-title">Interstitial Ads</div>
+                            <div class="toggle-desc">Post-login transition interstitial</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="adsInterstitialEnabled" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-row">
+                        <div class="toggle-info">
+                            <div class="toggle-title">Rewarded Ads</div>
+                            <div class="toggle-desc">Attendance, Payslips &amp; Advance Filter clicks</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="adsRewardedEnabled" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-row">
+                        <div class="toggle-info">
+                            <div class="toggle-title">App Open Ads</div>
+                            <div class="toggle-desc">Keep off unless you set a dedicated App Open unit ID</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="adsAppOpenEnabled">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">AdMob Unit IDs (Production)</div>
+                    <p class="card-desc">Format: <code>ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY</code> (uses slash <code>/</code>). Google sample test IDs are rejected.</p>
+
+                    <div class="field">
+                        <div class="field-label-row">
+                            <label for="unitBanner">Banner Ad Unit ID</label>
+                            <button type="button" class="btn btn-secondary btn-inline" data-clear="unitBanner">Clear</button>
+                        </div>
+                        <input type="text" id="unitBanner" class="mono" placeholder="ca-app-pub-2075087988749342/7787277944" autocomplete="off" spellcheck="false">
+                        <div class="error-text hidden" id="errUnitBanner"></div>
+                        <div class="warn-text hidden" id="warnUnitBanner"></div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label-row">
+                            <label for="unitInterstitial">Interstitial Ad Unit ID</label>
+                            <button type="button" class="btn btn-secondary btn-inline" data-clear="unitInterstitial">Clear</button>
+                        </div>
+                        <input type="text" id="unitInterstitial" class="mono" placeholder="ca-app-pub-2075087988749342/9042794493" autocomplete="off" spellcheck="false">
+                        <div class="error-text hidden" id="errUnitInterstitial"></div>
+                        <div class="warn-text hidden" id="warnUnitInterstitial"></div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label-row">
+                            <label for="unitRewarded">Rewarded Ad Unit ID</label>
+                            <button type="button" class="btn btn-secondary btn-inline" data-clear="unitRewarded">Clear</button>
+                        </div>
+                        <input type="text" id="unitRewarded" class="mono" placeholder="ca-app-pub-2075087988749342/3832409423" autocomplete="off" spellcheck="false">
+                        <div class="error-text hidden" id="errUnitRewarded"></div>
+                        <div class="warn-text hidden" id="warnUnitRewarded"></div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label-row">
+                            <label for="unitAppOpen">App Open Ad Unit ID</label>
+                            <button type="button" class="btn btn-secondary btn-inline" data-clear="unitAppOpen">Clear</button>
+                        </div>
+                        <input type="text" id="unitAppOpen" class="mono" placeholder="ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY" autocomplete="off" spellcheck="false">
+                        <div class="error-text hidden" id="errUnitAppOpen"></div>
+                        <div class="warn-text hidden" id="warnUnitAppOpen"></div>
+                    </div>
+
+                    <div style="margin-top:16px;">
+                        <button type="button" class="btn btn-primary" id="saveAdsBtn">Save Ad Settings</button>
+                    </div>
+                    <div class="meta-stamp" id="adsLastUpdated">Not loaded yet</div>
+
+                    <details>
+                        <summary>View raw Firestore values</summary>
+                        <pre id="adsRawJson">{}</pre>
+                    </details>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            signInWithEmailAndPassword,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc
+        } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+        import { firebaseConfig } from "./employee/firebase-config.js";
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const THEME_KEY = "apc_admin_theme";
+        const SAMPLE_PUBLISHER_PREFIX = "ca-app-pub-3940256099942544";
+        const SAMPLE_UNIT_SUFFIXES = new Set([
+            "6300978111",
+            "9214589741",
+            "1033173712",
+            "5224354917",
+            "9257395921"
+        ]);
+        const AD_UNIT_REGEX = /^ca-app-pub-\d{16}\/\d{10}$/;
+
+        const state = {
+            user: null,
+            existingUpdateDoc: null,
+            existingAdsDoc: null,
+            toastTimer: null
+        };
+
+        const el = (id) => document.getElementById(id);
+
+        // Theme handling
+        function applyTheme(mode) {
+            const resolved = mode === "dark" || mode === "light"
+                ? mode
+                : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.setAttribute("data-theme", resolved);
+            el("themeToggleBtn").textContent = resolved === "dark" ? "Light" : "Dark";
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            applyTheme(saved);
+            el("themeToggleBtn").addEventListener("click", () => {
+                const current = document.documentElement.getAttribute("data-theme");
+                const next = current === "dark" ? "light" : "dark";
+                localStorage.setItem(THEME_KEY, next);
+                applyTheme(next);
+            });
+        }
+
+        function showToast(message, type = "") {
+            const toast = el("toast");
+            toast.textContent = message;
+            toast.className = "toast" + (type ? " " + type : "");
+            clearTimeout(state.toastTimer);
+            state.toastTimer = setTimeout(() => {
+                toast.classList.add("hidden");
+            }, 3400);
+        }
+
+        function setBanner(message, type = "alert-warn") {
+            const banner = el("globalBanner");
+            if (!message) {
+                banner.classList.add("hidden");
+                banner.textContent = "";
+                return;
+            }
+            banner.className = `alert ${type}`;
+            banner.textContent = message;
+        }
+
+        function formatTimestamp(ms) {
+            const num = Number(ms);
+            if (!Number.isFinite(num) || num <= 0) return "Not saved yet";
+            try {
+                return new Date(num).toLocaleString();
+            } catch {
+                return String(num);
+            }
+        }
+
+        function explainFirestoreError(error, docName) {
+            const code = error?.code || "";
+            if (code === "permission-denied") {
+                return `Permission denied on app_config/${docName}. Update Firestore Rules to allow your admin UID (${state.user?.uid || "shown above"}) to write app_config/${docName}.`;
+            }
+            if (code === "resource-exhausted") {
+                return `Firestore daily quota exceeded (HTTP 429). Try again after the Firebase Spark quota resets or check Usage & Billing.`;
+            }
+            if (code === "unavailable") {
+                return "Network unavailable or Firestore unreachable. Check your mobile data/Wi-Fi and retry.";
+            }
+            return error?.message || `Failed to access app_config/${docName}.`;
+        }
+
+        function buildSyncPatch(existingData, uid) {
+            if (!existingData || !existingData._sync || typeof existingData._sync !== "object") {
+                return {};
+            }
+            const prev = Number(existingData._sync.version) || 0;
+            return {
+                _sync: {
+                    ...existingData._sync,
+                    version: prev + 1,
+                    updatedBy: uid
+                }
+            };
+        }
+
+        // Tabs
+        function switchTab(tab) {
+            const isUpdates = tab === "updates";
+            el("tabUpdatesBtn").classList.toggle("active", isUpdates);
+            el("tabUpdatesBtn").setAttribute("aria-selected", String(isUpdates));
+            el("tabAdsBtn").classList.toggle("active", !isUpdates);
+            el("tabAdsBtn").setAttribute("aria-selected", String(!isUpdates));
+            el("panelUpdates").classList.toggle("hidden", !isUpdates);
+            el("panelAds").classList.toggle("hidden", isUpdates);
+        }
+
+        el("tabUpdatesBtn").addEventListener("click", () => switchTab("updates"));
+        el("tabAdsBtn").addEventListener("click", () => switchTab("ads"));
+
+        // Password toggle
+        el("togglePwBtn").addEventListener("click", () => {
+            const input = el("loginPassword");
+            const isHidden = input.type === "password";
+            input.type = isHidden ? "text" : "password";
+            el("togglePwBtn").textContent = isHidden ? "Hide" : "Show";
+        });
+
+        // Copy UID
+        el("copyUidBtn").addEventListener("click", async () => {
+            if (!state.user?.uid) return;
+            try {
+                await navigator.clipboard.writeText(state.user.uid);
+                showToast("Admin UID copied!", "success");
+            } catch {
+                showToast("Select and copy UID manually.", "error");
+            }
+        });
+
+        // Stepper buttons
+        document.querySelectorAll(".step-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const input = el(btn.dataset.target);
+                const delta = Number(btn.dataset.delta) || 0;
+                const current = Math.max(0, Math.floor(Number(input.value) || 0));
+                input.value = String(Math.max(0, current + delta));
+                updatePreview();
+            });
+        });
+
+        el("matchLatestBtn").addEventListener("click", () => {
+            const minVal = Math.max(0, Math.floor(Number(el("updMinRequired").value) || 0));
+            el("updLatest").value = String(minVal);
+            updatePreview();
+        });
+
+        // Clear buttons for AdMob inputs
+        document.querySelectorAll("[data-clear]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const input = el(btn.dataset.clear);
+                input.value = "";
+                validateAdInputs();
+            });
+        });
+
+        // Update preview & message counter
+        function updatePreview() {
+            const enabled = el("updEnabled").checked;
+            const minReq = Math.max(0, Math.floor(Number(el("updMinRequired").value) || 0));
+            const latest = Math.max(0, Math.floor(Number(el("updLatest").value) || 0));
+            const msgLen = el("updMessage").value.length;
+
+            el("updMsgCount").textContent = `${msgLen} / 240`;
+            el("updOrderWarning").classList.toggle("hidden", minReq <= latest);
+
+            const base = Math.max(1, Math.min(minReq, latest) || 1);
+            const versionsToShow = Array.from(new Set([
+                1,
+                Math.max(1, base),
+                Math.max(2, Math.max(minReq, latest))
+            ])).slice(0, 3);
+            while (versionsToShow.length < 3) {
+                versionsToShow.push(versionsToShow[versionsToShow.length - 1] + 1);
+            }
+
+            const grid = el("updatePreviewGrid");
+            grid.textContent = "";
+            versionsToShow.forEach((v) => {
+                let label = "No update";
+                let cls = "none";
+                if (enabled && v < minReq) {
+                    label = "Mandatory";
+                    cls = "immediate";
+                } else if (enabled && v < latest) {
+                    label = "Optional";
+                    cls = "flexible";
+                }
+                const chip = document.createElement("div");
+                chip.className = "preview-chip";
+                const verEl = document.createElement("div");
+                verEl.className = "preview-ver";
+                verEl.textContent = `App v${v}`;
+                const actEl = document.createElement("div");
+                actEl.className = `preview-action ${cls}`;
+                actEl.textContent = label;
+                chip.appendChild(verEl);
+                chip.appendChild(actEl);
+                grid.appendChild(chip);
+            });
+        }
+
+        ["updEnabled", "updMinRequired", "updLatest", "updMessage"].forEach((id) => {
+            el(id).addEventListener("input", updatePreview);
+            el(id).addEventListener("change", updatePreview);
+        });
+
+        // Ad unit validation (mirrors RemoteAdConfig.kt)
+        function validateSingleUnit(raw) {
+            const val = raw.trim();
+            if (!val) return { ok: true, empty: true, error: "" };
+            if (val.includes("~")) {
+                return { ok: false, empty: false, error: "This looks like an App ID (~). Use an Ad Unit ID with a slash (/)." };
+            }
+            if (val.startsWith(SAMPLE_PUBLISHER_PREFIX)) {
+                return { ok: false, empty: false, error: "Google sample/test publisher IDs are blocked for production." };
+            }
+            if (!AD_UNIT_REGEX.test(val)) {
+                return { ok: false, empty: false, error: "Must match ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY." };
+            }
+            const suffix = val.split("/")[1] || "";
+            if (SAMPLE_UNIT_SUFFIXES.has(suffix)) {
+                return { ok: false, empty: false, error: "Google sample unit ID suffix is blocked for production." };
+            }
+            return { ok: true, empty: false, error: "" };
+        }
+
+        function validateAdInputs() {
+            const fields = [
+                { id: "unitBanner", err: "errUnitBanner", warn: "warnUnitBanner", toggle: "adsBannerEnabled", label: "Banner" },
+                { id: "unitInterstitial", err: "errUnitInterstitial", warn: "warnUnitInterstitial", toggle: "adsInterstitialEnabled", label: "Interstitial" },
+                { id: "unitRewarded", err: "errUnitRewarded", warn: "warnUnitRewarded", toggle: "adsRewardedEnabled", label: "Rewarded" },
+                { id: "unitAppOpen", err: "errUnitAppOpen", warn: "warnUnitAppOpen", toggle: "adsAppOpenEnabled", label: "App Open" }
+            ];
+
+            let allValid = true;
+            const values = {};
+            fields.forEach((f) => {
+                const input = el(f.id);
+                const val = input.value.trim();
+                values[f.id] = val;
+                const check = validateSingleUnit(val);
+                const errEl = el(f.err);
+                const warnEl = el(f.warn);
+
+                if (!check.ok) {
+                    allValid = false;
+                    input.classList.add("invalid");
+                    errEl.textContent = check.error;
+                    errEl.classList.remove("hidden");
+                } else {
+                    input.classList.remove("invalid");
+                    errEl.textContent = "";
+                    errEl.classList.add("hidden");
+                }
+
+                let warnMsg = "";
+                if (check.ok && check.empty && el(f.toggle).checked) {
+                    warnMsg = f.id === "unitAppOpen"
+                        ? "App Open is enabled with no unit ID — no App Open ads will load."
+                        : `${f.label} is enabled with a blank unit ID — app will use its compiled BuildConfig default.`;
+                } else if (check.ok && !check.empty && f.id === "unitAppOpen") {
+                    if (val === el("unitInterstitial").value.trim() || val === el("unitRewarded").value.trim() || val === el("unitBanner").value.trim()) {
+                        warnMsg = "This ID matches another format's unit ID. Use a dedicated App Open unit ID before enabling.";
+                    }
+                }
+                warnEl.textContent = warnMsg;
+                warnEl.classList.toggle("hidden", !warnMsg);
+            });
+            return allValid;
+        }
+
+        [
+            "unitBanner", "unitInterstitial", "unitRewarded", "unitAppOpen",
+            "adsGlobalEnabled", "adsBannerEnabled", "adsInterstitialEnabled", "adsRewardedEnabled", "adsAppOpenEnabled"
+        ].forEach((id) => {
+            el(id).addEventListener("input", validateAdInputs);
+            el(id).addEventListener("change", validateAdInputs);
+        });
+
+        // Load both Firestore docs
+        async function loadAllConfigs() {
+            setBanner("");
+            const errors = [];
+
+            // 1. update_config
+            try {
+                const snap = await getDoc(doc(db, "app_config", "update_config"));
+                if (snap.exists()) {
+                    const data = snap.data() || {};
+                    state.existingUpdateDoc = data;
+                    el("updEnabled").checked = data.updates_enabled !== false;
+                    el("updMinRequired").value = String(Math.max(0, Math.floor(Number(data.min_required_version_code) || 0)));
+                    el("updLatest").value = String(Math.max(0, Math.floor(Number(data.latest_version_code) || 0)));
+                    el("updMessage").value = typeof data.update_message === "string" ? data.update_message : "";
+                    el("updLastUpdated").textContent = `Last updated: ${formatTimestamp(data.last_updated)}${data.updated_by ? ` by ${data.updated_by}` : ""}`;
+                    el("updRawJson").textContent = JSON.stringify(data, null, 2);
+                } else {
+                    state.existingUpdateDoc = null;
+                    el("updEnabled").checked = true;
+                    el("updMinRequired").value = "0";
+                    el("updLatest").value = "0";
+                    el("updMessage").value = "";
+                    el("updLastUpdated").textContent = "Document not created yet — saving will create app_config/update_config.";
+                    el("updRawJson").textContent = "{}";
+                }
+            } catch (err) {
+                errors.push(explainFirestoreError(err, "update_config"));
+                el("updLastUpdated").textContent = "Could not load update_config";
+            }
+            updatePreview();
+
+            // 2. ads_config
+            try {
+                const snap = await getDoc(doc(db, "app_config", "ads_config"));
+                if (snap.exists()) {
+                    const data = snap.data() || {};
+                    state.existingAdsDoc = data;
+                    el("adsGlobalEnabled").checked = data.global_ads_enabled !== false;
+                    el("adsBannerEnabled").checked = data.banner_ads_enabled !== false;
+                    el("adsInterstitialEnabled").checked = data.interstitial_ads_enabled !== false;
+                    el("adsRewardedEnabled").checked = data.rewarded_ads_enabled !== false;
+                    el("adsAppOpenEnabled").checked = data.app_open_ads_enabled === true;
+                    el("unitBanner").value = typeof data.banner_ad_unit_id === "string" ? data.banner_ad_unit_id : "";
+                    el("unitInterstitial").value = typeof data.interstitial_ad_unit_id === "string" ? data.interstitial_ad_unit_id : "";
+                    el("unitRewarded").value = typeof data.rewarded_ad_unit_id === "string" ? data.rewarded_ad_unit_id : "";
+                    el("unitAppOpen").value = typeof data.app_open_ad_unit_id === "string" ? data.app_open_ad_unit_id : "";
+                    el("adsLastUpdated").textContent = `Last updated: ${formatTimestamp(data.last_updated)}${data.updated_by ? ` by ${data.updated_by}` : ""}`;
+                    el("adsRawJson").textContent = JSON.stringify(data, null, 2);
+                } else {
+                    state.existingAdsDoc = null;
+                    el("adsLastUpdated").textContent = "Document not created yet — saving will create app_config/ads_config.";
+                    el("adsRawJson").textContent = "{}";
+                }
+            } catch (err) {
+                errors.push(explainFirestoreError(err, "ads_config"));
+                el("adsLastUpdated").textContent = "Could not load ads_config";
+            }
+            validateAdInputs();
+
+            if (errors.length > 0) {
+                setBanner(errors.join(" "), "alert-danger");
+            }
+        }
+
+        el("refreshBtn").addEventListener("click", async () => {
+            el("refreshBtn").disabled = true;
+            await loadAllConfigs();
+            el("refreshBtn").disabled = false;
+            showToast("Refreshed from Firestore");
+        });
+
+        // Save update_config
+        el("saveUpdatesBtn").addEventListener("click", async () => {
+            if (!state.user) return;
+            const btn = el("saveUpdatesBtn");
+            const now = Date.now();
+            const minReq = Math.max(0, Math.floor(Number(el("updMinRequired").value) || 0));
+            const latest = Math.max(0, Math.floor(Number(el("updLatest").value) || 0));
+            const msg = el("updMessage").value.replace(/[\u0000-\u001F\u007F]+/g, " ").trim().slice(0, 240);
+
+            const payload = {
+                updates_enabled: el("updEnabled").checked,
+                min_required_version_code: minReq,
+                latest_version_code: latest,
+                update_message: msg,
+                last_updated: now,
+                updated_by: state.user.email || state.user.uid,
+                ...buildSyncPatch(state.existingUpdateDoc, state.user.uid)
+            };
+
+            btn.disabled = true;
+            btn.textContent = "Saving…";
+            setBanner("");
+            try {
+                await setDoc(doc(db, "app_config", "update_config"), payload, { merge: true });
+                state.existingUpdateDoc = { ...(state.existingUpdateDoc || {}), ...payload };
+                el("updLastUpdated").textContent = `Last updated: ${formatTimestamp(now)} by ${payload.updated_by}`;
+                el("updRawJson").textContent = JSON.stringify(state.existingUpdateDoc, null, 2);
+                showToast("Update settings saved!", "success");
+            } catch (err) {
+                setBanner(explainFirestoreError(err, "update_config"), "alert-danger");
+                showToast("Failed to save update settings", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Save Update Settings";
+            }
+        });
+
+        // Save ads_config
+        el("saveAdsBtn").addEventListener("click", async () => {
+            if (!state.user) return;
+            if (!validateAdInputs()) {
+                showToast("Fix invalid Ad Unit ID before saving.", "error");
+                return;
+            }
+            const btn = el("saveAdsBtn");
+            const now = Date.now();
+            const payload = {
+                global_ads_enabled: el("adsGlobalEnabled").checked,
+                banner_ads_enabled: el("adsBannerEnabled").checked,
+                interstitial_ads_enabled: el("adsInterstitialEnabled").checked,
+                rewarded_ads_enabled: el("adsRewardedEnabled").checked,
+                app_open_ads_enabled: el("adsAppOpenEnabled").checked,
+                use_test_ads: false,
+                banner_ad_unit_id: el("unitBanner").value.trim(),
+                interstitial_ad_unit_id: el("unitInterstitial").value.trim(),
+                rewarded_ad_unit_id: el("unitRewarded").value.trim(),
+                app_open_ad_unit_id: el("unitAppOpen").value.trim(),
+                last_updated: now,
+                updated_by: state.user.email || state.user.uid,
+                ...buildSyncPatch(state.existingAdsDoc, state.user.uid)
+            };
+
+            btn.disabled = true;
+            btn.textContent = "Saving…";
+            setBanner("");
+            try {
+                await setDoc(doc(db, "app_config", "ads_config"), payload, { merge: true });
+                state.existingAdsDoc = { ...(state.existingAdsDoc || {}), ...payload };
+                el("adsLastUpdated").textContent = `Last updated: ${formatTimestamp(now)} by ${payload.updated_by}`;
+                el("adsRawJson").textContent = JSON.stringify(state.existingAdsDoc, null, 2);
+                showToast("Ad settings saved!", "success");
+            } catch (err) {
+                setBanner(explainFirestoreError(err, "ads_config"), "alert-danger");
+                showToast("Failed to save ad settings", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Save Ad Settings";
+            }
+        });
+
+        // Login form
+        el("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = el("loginEmail").value.trim();
+            const password = el("loginPassword").value;
+            const alertBox = el("loginAlert");
+            const btn = el("loginSubmitBtn");
+
+            alertBox.classList.add("hidden");
+            btn.disabled = true;
+            btn.textContent = "Signing in…";
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                el("loginPassword").value = "";
+            } catch (err) {
+                const code = err?.code || "";
+                let msg = "Sign in failed. Please check your credentials.";
+                if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+                    msg = "Invalid email or password.";
+                } else if (code === "auth/too-many-requests") {
+                    msg = "Too many failed attempts. Please wait a moment and try again.";
+                } else if (code === "auth/network-request-failed") {
+                    msg = "Network error. Check your internet connection.";
+                }
+                alertBox.textContent = msg;
+                alertBox.classList.remove("hidden");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Sign In to Control Panel";
+            }
+        });
+
+        el("signOutBtn").addEventListener("click", async () => {
+            await signOut(auth);
+        });
+
+        // Auth state watcher
+        onAuthStateChanged(auth, async (user) => {
+            el("authCheckingCard").classList.add("hidden");
+            if (!user) {
+                state.user = null;
+                state.existingUpdateDoc = null;
+                state.existingAdsDoc = null;
+                el("dashboardView").classList.add("hidden");
+                el("signOutBtn").classList.add("hidden");
+                el("loginView").classList.remove("hidden");
+                return;
+            }
+
+            // Client-side employee rejection (Firestore Rules remain the true authority).
+            try {
+                const userDoc = await getDoc(doc(db, "users", user.uid));
+                if (userDoc.exists()) {
+                    const role = String(userDoc.data()?.role || "").toLowerCase();
+                    if (role === "employee") {
+                        await signOut(auth);
+                        const alertBox = el("loginAlert");
+                        alertBox.textContent = "Access denied: employee accounts cannot open the admin control panel.";
+                        alertBox.classList.remove("hidden");
+                        return;
+                    }
+                }
+            } catch {
+                // Continue; Firestore Rules enforce write access on save.
+            }
+
+            state.user = user;
+            el("adminEmailText").textContent = user.email || "(no email)";
+            el("adminUidText").textContent = user.uid;
+            el("loginView").classList.add("hidden");
+            el("dashboardView").classList.remove("hidden");
+            el("signOutBtn").classList.remove("hidden");
+            await loadAllConfigs();
+        });
+
+        initTheme();
+        updatePreview();
+        validateAdInputs();
+    </script>
+</body>
+</html>
