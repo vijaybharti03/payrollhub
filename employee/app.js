@@ -330,6 +330,7 @@ function appendCandidatesForSource(raw, out) {
     const driveId = extractDriveFileId(t);
     if (driveId) {
         const enc = encodeURIComponent(driveId);
+        addUnique(`https://drive.google.com/thumbnail?id=${enc}&sz=w2000`);
         addUnique(`https://drive.google.com/thumbnail?id=${enc}&sz=w1000`);
         addUnique(`https://lh3.googleusercontent.com/d/${enc}`);
         addUnique(`https://drive.google.com/uc?export=view&id=${enc}`);
@@ -377,13 +378,69 @@ function applyImageWithFallback(imgEl, candidates, onLoad, onFail) {
     tryNext();
 }
 
+const imageViewerState = {
+    scale: 1,
+    tx: 0,
+    ty: 0,
+    startDist: 0,
+    startScale: 1,
+    panStartX: 0,
+    panStartY: 0,
+    panOriginX: 0,
+    panOriginY: 0,
+    moved: false,
+    lastTapAt: 0,
+    lastTouchEndAt: 0,
+    tapTimer: null
+};
+
+function applyImageViewerTransform() {
+    const modalImg = $("imageModalImg");
+    if (!modalImg) return;
+    if (imageViewerState.scale <= 1.01) {
+        imageViewerState.scale = 1;
+        imageViewerState.tx = 0;
+        imageViewerState.ty = 0;
+        modalImg.style.transform = "";
+        modalImg.classList.remove("is-zoomed");
+    } else {
+        modalImg.style.transform = `translate3d(${imageViewerState.tx}px, ${imageViewerState.ty}px, 0) scale(${imageViewerState.scale})`;
+        modalImg.classList.add("is-zoomed");
+    }
+}
+
+function resetImageViewer() {
+    if (imageViewerState.tapTimer) {
+        clearTimeout(imageViewerState.tapTimer);
+        imageViewerState.tapTimer = null;
+    }
+    imageViewerState.scale = 1;
+    imageViewerState.tx = 0;
+    imageViewerState.ty = 0;
+    imageViewerState.startDist = 0;
+    imageViewerState.moved = false;
+    imageViewerState.lastTapAt = 0;
+    applyImageViewerTransform();
+}
+
 function openImagePreview(title, src) {
     if (!isSafeImageUrl(src)) return;
     const modalImg = $("imageModalImg");
+    resetImageViewer();
     modalImg.referrerPolicy = "no-referrer";
     modalImg.classList.toggle("is-signature", /signature/i.test(String(title || "")));
     $("imageModalTitle").textContent = title;
-    modalImg.src = src;
+
+    const hiRes = src.includes("drive.google.com/thumbnail?") && src.includes("sz=w1000")
+        ? src.replace("sz=w1000", "sz=w2000")
+        : src;
+    modalImg.onerror = () => {
+        if (modalImg.src !== src) {
+            modalImg.onerror = null;
+            modalImg.src = src;
+        }
+    };
+    modalImg.src = hiRes;
     $("imageModal").classList.remove("hidden");
 }
 
@@ -1682,6 +1739,14 @@ function handleDownloadPayslipPdf(idx) {
 
 function closeModal(id) {
     $(id).classList.add("hidden");
+    if (id === "imageModal") {
+        resetImageViewer();
+        const modalImg = $("imageModalImg");
+        if (modalImg) {
+            modalImg.onerror = null;
+            modalImg.removeAttribute("src");
+        }
+    }
 }
 
 // ============================================================================
@@ -1790,8 +1855,120 @@ $("advancesList").addEventListener("click", (e) => {
     if (img && img.src) openImagePreview(img.dataset.previewTitle || "Preview", img.src);
 });
 $("closeImageModalBtn").addEventListener("click", () => closeModal("imageModal"));
-$("imageModalStage").addEventListener("click", (e) => {
-    if (e.target === $("imageModalStage")) closeModal("imageModal");
+
+// Fullscreen image viewer gestures (pinch-to-zoom, pan when zoomed, double-tap zoom, tap anywhere to close)
+const imageModalStageEl = $("imageModalStage");
+const imageModalImgEl = $("imageModalImg");
+
+function touchDistance(t0, t1) {
+    const dx = t0.clientX - t1.clientX;
+    const dy = t0.clientY - t1.clientY;
+    return Math.hypot(dx, dy);
+}
+
+imageModalStageEl.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 2) {
+        if (imageViewerState.tapTimer) {
+            clearTimeout(imageViewerState.tapTimer);
+            imageViewerState.tapTimer = null;
+        }
+        imageViewerState.startDist = touchDistance(e.touches[0], e.touches[1]);
+        imageViewerState.startScale = imageViewerState.scale;
+        imageViewerState.moved = true;
+    } else if (e.touches.length === 1) {
+        imageViewerState.panStartX = e.touches[0].clientX;
+        imageViewerState.panStartY = e.touches[0].clientY;
+        imageViewerState.panOriginX = imageViewerState.tx;
+        imageViewerState.panOriginY = imageViewerState.ty;
+        imageViewerState.moved = false;
+    }
+}, { passive: true });
+
+imageModalStageEl.addEventListener("touchmove", (e) => {
+    if (e.touches.length === 2 && imageViewerState.startDist > 0) {
+        e.preventDefault();
+        const dist = touchDistance(e.touches[0], e.touches[1]);
+        imageViewerState.scale = Math.min(4, Math.max(1, imageViewerState.startScale * (dist / imageViewerState.startDist)));
+        imageViewerState.moved = true;
+        applyImageViewerTransform();
+    } else if (e.touches.length === 1 && imageViewerState.scale > 1.01) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - imageViewerState.panStartX;
+        const dy = e.touches[0].clientY - imageViewerState.panStartY;
+        if (Math.hypot(dx, dy) > 4) imageViewerState.moved = true;
+        imageViewerState.tx = imageViewerState.panOriginX + dx;
+        imageViewerState.ty = imageViewerState.panOriginY + dy;
+        applyImageViewerTransform();
+    } else if (e.touches.length === 1) {
+        const dx = e.touches[0].clientX - imageViewerState.panStartX;
+        const dy = e.touches[0].clientY - imageViewerState.panStartY;
+        if (Math.hypot(dx, dy) > 8) imageViewerState.moved = true;
+    }
+}, { passive: false });
+
+imageModalStageEl.addEventListener("touchend", (e) => {
+    imageViewerState.lastTouchEndAt = Date.now();
+    if (e.touches.length < 2) {
+        imageViewerState.startDist = 0;
+    }
+    if (e.touches.length === 0 && !imageViewerState.moved) {
+        const now = Date.now();
+        if (now - imageViewerState.lastTapAt < 260) {
+            if (imageViewerState.tapTimer) {
+                clearTimeout(imageViewerState.tapTimer);
+                imageViewerState.tapTimer = null;
+            }
+            imageViewerState.lastTapAt = 0;
+            imageViewerState.scale = imageViewerState.scale > 1.2 ? 1 : 2.5;
+            if (imageViewerState.scale === 1) {
+                imageViewerState.tx = 0;
+                imageViewerState.ty = 0;
+            }
+            applyImageViewerTransform();
+        } else {
+            imageViewerState.lastTapAt = now;
+            if (e.target === imageModalStageEl || (e.target === imageModalImgEl && imageViewerState.scale <= 1.01)) {
+                imageViewerState.tapTimer = window.setTimeout(() => {
+                    imageViewerState.tapTimer = null;
+                    closeModal("imageModal");
+                }, 260);
+            }
+        }
+    }
+});
+
+// Desktop / mouse click fallback (double-click zooms, single-click closes when unzoomed)
+imageModalStageEl.addEventListener("click", (e) => {
+    if (Date.now() - imageViewerState.lastTouchEndAt < 500) return;
+    if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+    if (e.target !== imageModalStageEl && e.target !== imageModalImgEl) return;
+    if (imageViewerState.scale > 1.01) return;
+    if (imageViewerState.tapTimer) return;
+    imageViewerState.tapTimer = window.setTimeout(() => {
+        imageViewerState.tapTimer = null;
+        closeModal("imageModal");
+    }, 220);
+});
+
+imageModalImgEl.addEventListener("dblclick", (e) => {
+    if (Date.now() - imageViewerState.lastTouchEndAt < 500) return;
+    e.stopPropagation();
+    if (imageViewerState.tapTimer) {
+        clearTimeout(imageViewerState.tapTimer);
+        imageViewerState.tapTimer = null;
+    }
+    imageViewerState.scale = imageViewerState.scale > 1.2 ? 1 : 2.5;
+    if (imageViewerState.scale === 1) {
+        imageViewerState.tx = 0;
+        imageViewerState.ty = 0;
+    }
+    applyImageViewerTransform();
+});
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("imageModal").classList.contains("hidden")) {
+        closeModal("imageModal");
+    }
 });
 
 // Advance Month/Year Filter Dialog
