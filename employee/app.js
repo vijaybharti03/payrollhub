@@ -258,22 +258,108 @@ function isSafeImageUrl(url) {
     return t.startsWith("https://") || t.startsWith("http://") || t.startsWith("data:image/");
 }
 
+function extractDriveFileId(input) {
+    const trimmed = String(input ?? "").trim();
+    if (!trimmed) return "";
+
+    // Data URI or raw base64 payload (not a Drive ID)
+    if (trimmed.startsWith("data:image") ||
+        (trimmed.length > 200 &&
+            !trimmed.startsWith("http://") &&
+            !trimmed.startsWith("https://") &&
+            !trimmed.startsWith("content://") &&
+            !trimmed.startsWith("file://"))) {
+        return "";
+    }
+
+    // Ignore Android-local URIs that browsers cannot resolve
+    if (trimmed.startsWith("content://") || trimmed.startsWith("file://")) {
+        return "";
+    }
+
+    // Pattern 1: /file/d/{FILE_ID}/
+    const fileDMatch = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (fileDMatch) return fileDMatch[1];
+
+    // Pattern 2: id={FILE_ID}
+    const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+    if (idParamMatch) return idParamMatch[1];
+
+    // Pattern 3: /d/{FILE_ID} (e.g. lh3.googleusercontent.com/d/FILE_ID)
+    const dMatch = trimmed.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (dMatch) return dMatch[1];
+
+    // Pattern 4: Other Drive / googleusercontent URLs
+    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+        if (!trimmed.includes("drive.google.com") && !trimmed.includes("googleusercontent.com")) {
+            return "";
+        }
+        const withoutQuery = trimmed.split(/[?#]/)[0];
+        const lastPart = withoutQuery.substring(withoutQuery.lastIndexOf("/") + 1).trim();
+        if (/^[a-zA-Z0-9_-]{15,}$/.test(lastPart)) return lastPart;
+        return "";
+    }
+
+    // Pattern 5: Raw Drive File ID
+    return /^[a-zA-Z0-9_-]{15,}$/.test(trimmed) ? trimmed : "";
+}
+
+function appendCandidatesForSource(raw, out) {
+    const t = String(raw ?? "").trim();
+    if (!t || t.startsWith("content://") || t.startsWith("file://")) return;
+
+    const addUnique = (url) => {
+        if (url && !out.includes(url)) out.push(url);
+    };
+
+    // Data URI or raw base64 image payload (matches AdvanceImagePreview)
+    if (t.startsWith("data:image/")) {
+        addUnique(t);
+        return;
+    }
+    if (t.length > 200 && !t.startsWith("http://") && !t.startsWith("https://")) {
+        const clean = t.includes(",") ? t.substring(t.indexOf(",") + 1).trim() : t;
+        if (/^[A-Za-z0-9+/=\r\n]+$/.test(clean)) {
+            addUnique(`data:image/jpeg;base64,${clean.replace(/[\r\n]/g, "")}`);
+        }
+        return;
+    }
+
+    // Google Drive URL or raw Drive File ID: try all browser-compatible endpoints
+    // (matches GoogleDriveManager.java fallback chain)
+    const driveId = extractDriveFileId(t);
+    if (driveId) {
+        const enc = encodeURIComponent(driveId);
+        addUnique(`https://drive.google.com/thumbnail?id=${enc}&sz=w1000`);
+        addUnique(`https://lh3.googleusercontent.com/d/${enc}`);
+        addUnique(`https://drive.google.com/uc?export=view&id=${enc}`);
+        addUnique(`https://drive.google.com/uc?export=download&id=${enc}`);
+        if (isSafeImageUrl(t) && !t.includes("/view") && !t.includes("/preview")) {
+            addUnique(t);
+        }
+        return;
+    }
+
+    if (isSafeImageUrl(t)) {
+        addUnique(t);
+    }
+}
+
 function resolveImageCandidates(primary, fallback) {
     const out = [];
-    const p = String(primary ?? "").trim();
-    const f = String(fallback ?? "").trim();
-    if (isSafeImageUrl(p)) out.push(p);
-    else if (/^[a-zA-Z0-9_-]{15,}$/.test(p)) out.push(`https://drive.google.com/thumbnail?id=${encodeURIComponent(p)}&sz=w300`);
-    if (isSafeImageUrl(f) && !out.includes(f)) out.push(f);
+    appendCandidatesForSource(primary, out);
+    appendCandidatesForSource(fallback, out);
     return out;
 }
 
 function applyImageWithFallback(imgEl, candidates, onLoad, onFail) {
+    if (!imgEl) return;
     if (!candidates.length) {
         imgEl.classList.add("hidden");
         if (onFail) onFail();
         return;
     }
+    imgEl.referrerPolicy = "no-referrer";
     let idx = 0;
     const tryNext = () => {
         if (idx >= candidates.length) {
@@ -293,8 +379,10 @@ function applyImageWithFallback(imgEl, candidates, onLoad, onFail) {
 
 function openImagePreview(title, src) {
     if (!isSafeImageUrl(src)) return;
+    const modalImg = $("imageModalImg");
+    modalImg.referrerPolicy = "no-referrer";
     $("imageModalTitle").textContent = title;
-    $("imageModalImg").src = src;
+    modalImg.src = src;
     $("imageModal").classList.remove("hidden");
 }
 
@@ -582,8 +670,8 @@ function mergeWorkerDetails(target, data) {
         target.photoFallback = String(photoFallback || "");
     }
 
-    const sigPrimary = data.signatureDriveId || data.signatureUrl || data.signature || data.signUrl || data.sign || "";
-    const sigFallback = data.signatureUrl || data.signature || data.signUrl || data.sign || "";
+    const sigPrimary = data.signatureDriveId || data.signatureUrl || data.signature || data.workerSignature || data.signatureUri || data.signUrl || data.sign || "";
+    const sigFallback = data.signatureUrl || data.signature || data.workerSignature || data.signatureUri || data.signUrl || data.sign || "";
     if (sigPrimary || sigFallback) {
         target.sigPrimary = String(sigPrimary || "");
         target.sigFallback = String(sigFallback || "");
@@ -810,13 +898,26 @@ function renderAdvances() {
     }
     $("advancesEmpty").classList.add("hidden");
 
+    const txThumbFallbacks = [];
     listEl.innerHTML = filtered.map((r, idx) => {
         const dateLabel = r.date || (r._sortMs > 0 ? new Date(r._sortMs).toLocaleDateString("en-GB") : "N/A");
         const note = r.description || r.note || "Advance Payment";
-        const imgRaw = r.imageUrl || r.photoUrl || r.attachmentUrl || "";
-        const imgSrc = resolveImageCandidates(r.imageDriveId || imgRaw, imgRaw)[0] || "";
-        const sigRaw = r.signatureUrl || r.signature || "";
-        const sigSrc = resolveImageCandidates(r.signatureDriveId || sigRaw, sigRaw)[0] || "";
+
+        // Match AdvanceHistoryActivity.kt resolveImageSource & resolveSignatureSource field priority
+        const imgFallback = r.imageUrl || r.image || r.photoUrl || r.attachmentUrl || r.driveUrl || r.imageUri || "";
+        const imgPrimary = r.driveFileId || r.imageDriveId || imgFallback;
+        const imgCandidates = resolveImageCandidates(imgPrimary, imgFallback);
+
+        const sigFallback = r.signatureUrl || r.signature || r.signatureUri || "";
+        const sigPrimary = r.signatureDriveId || sigFallback;
+        const sigCandidates = resolveImageCandidates(sigPrimary, sigFallback);
+
+        const imgHtml = imgCandidates.length
+            ? `<img class="tx-thumb" data-tx-fb="${txThumbFallbacks.push(imgCandidates) - 1}" data-preview-title="Attachment Photo" data-preview-idx="${idx}" alt="Attachment" loading="lazy" referrerpolicy="no-referrer">`
+            : "";
+        const sigHtml = sigCandidates.length
+            ? `<img class="tx-thumb" data-tx-fb="${txThumbFallbacks.push(sigCandidates) - 1}" data-preview-title="Worker Signature" data-preview-idx="${idx}" alt="Signature" loading="lazy" referrerpolicy="no-referrer">`
+            : "";
 
         return `
             <article class="m3-card tx-card">
@@ -832,11 +933,18 @@ function renderAdvances() {
                     </div>
                     <div class="tx-amount">- ₹${escapeHtml(formatMoney(r.amount))}</div>
                 </div>
-                ${imgSrc ? `<img class="tx-thumb" src="${escapeHtml(imgSrc)}" data-preview-title="Attachment Photo" data-preview-idx="${idx}" alt="Attachment" loading="lazy">` : ""}
-                ${sigSrc ? `<img class="tx-thumb" src="${escapeHtml(sigSrc)}" data-preview-title="Worker Signature" data-preview-idx="${idx}" alt="Signature" loading="lazy">` : ""}
+                ${imgHtml}
+                ${sigHtml}
             </article>
         `;
     }).join("");
+
+    // Apply full Drive URL fallback chain to every rendered attachment & signature thumbnail
+    listEl.querySelectorAll("img[data-tx-fb]").forEach((imgEl) => {
+        const idx = parseInt(imgEl.getAttribute("data-tx-fb"), 10);
+        const candidates = txThumbFallbacks[idx] || [];
+        applyImageWithFallback(imgEl, candidates, null, null);
+    });
 }
 
 function initFilterDropdowns() {
