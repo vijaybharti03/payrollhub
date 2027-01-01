@@ -258,7 +258,7 @@
                     <ul>
                         <li><strong>On-Device SMS Processing:</strong> Incoming SMS messages are read and filtered strictly on your device using rules you create. Jay Internet Center does <strong>not</strong> upload, read, store, or sell your SMS messages on our own servers.</li>
                         <li><strong>User-Controlled Destinations:</strong> Matching SMS messages are forwarded only to the phone numbers (via SMS) or HTTP/HTTPS webhook URLs that you explicitly configure in your forwarding rules.</li>
-                        <li><strong>Subscription Payments:</strong> If you choose to activate the optional monthly subscription (&#8377;100/month), your name, email, phone number, and transaction ID are processed through PayU and our secure Cloudflare Worker hash/verification endpoint solely to complete and verify payment.</li>
+                        <li><strong>Subscription Payments:</strong> Automated SMS forwarding requires an active monthly subscription (&#8377;100/month); your name, email, phone number, and transaction ID are processed through PayU and our secure Cloudflare Worker hash/verification endpoint solely to complete and verify payment.</li>
                         <li><strong>No Advertising or Tracking SDKs:</strong> SMS Forwarder does not integrate Google AdMob, advertising IDs, or third-party analytics/tracking SDKs.</li>
                         <li><strong>Full Local Control:</strong> You can disable forwarding anytime, clear your forwarded message history in Settings, or uninstall the app to remove all locally stored rules and logs.</li>
                     </ul>
@@ -330,10 +330,9 @@
                     <li><strong>Payment Processing:</strong> Transaction details (name, email, amount, product info, and <code>txnid</code>) are sent over HTTPS to our serverless Cloudflare Worker endpoint solely to generate/verify the PayU SHA-512 hash and record subscription activation status. Checkout (including phone number and chosen payment method such as UPI, card, or net banking) is handled directly by <strong>PayU</strong>. We do <strong>not</strong> receive or store card numbers, CVVs, UPI PINs, or bank passwords.</li>
                 </ul>
 
-                <h3>C. App Preferences &amp; Update Metadata</h3>
+                <h3>C. App Preferences</h3>
                 <ul>
-                    <li><strong>Local Settings:</strong> Service enabled/disabled switch, start-on-boot setting, light/dark/system theme preference, and update state/message counters stored locally in private app preferences.</li>
-                    <li><strong>Update Checks:</strong> The app periodically checks a <code>version.json</code> metadata file hosted over HTTPS on GitHub (<code>raw.githubusercontent.com</code>) to verify whether a newer app version is available.</li>
+                    <li><strong>Local Settings:</strong> Service enabled/disabled switch, start-on-boot setting, and light/dark/system theme preference stored locally in private app preferences.</li>
                 </ul>
 
                 <h3>D. No Advertising, Location, Contacts, or Analytics</h3>
@@ -365,7 +364,7 @@
                             </tr>
                             <tr>
                                 <td><code>INTERNET</code></td>
-                                <td>Send matching messages to user-configured HTTP/HTTPS webhook URLs, process PayU subscription checkout &amp; hash verification over HTTPS, and check app version metadata.</td>
+                                <td>Send matching messages to user-configured HTTP/HTTPS webhook URLs and process PayU subscription checkout &amp; hash verification over HTTPS.</td>
                             </tr>
                             <tr>
                                 <td><code>RECEIVE_BOOT_COMPLETED</code></td>
@@ -375,10 +374,7 @@
                                 <td><code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code></td>
                                 <td>Optional prompt allowing you to exempt the app from battery optimization so background SMS forwarding runs reliably.</td>
                             </tr>
-                            <tr>
-                                <td><code>REQUEST_INSTALL_PACKAGES</code></td>
-                                <td>Declared in the current build for optional in-app APK update installation initiated by the user.</td>
-                            </tr>
+                            
                         </tbody>
                     </table>
                 </div>
@@ -389,7 +385,7 @@
                     <li>Forward matching messages solely to the SMS number or webhook URL you configure.</li>
                     <li>Display forwarding logs and rule status inside the app's Dashboard and History screens.</li>
                     <li>Process and verify your monthly subscription via PayU and our Cloudflare Worker endpoint.</li>
-                    <li>Check for available app version updates and apply your local theme and boot preferences.</li>
+                    <li>Apply your local service, boot, and theme preferences.</li>
                 </ul>
 
                 <h2>6. Third-Party Services &amp; Data Sharing</h2>
@@ -400,14 +396,14 @@
                     <li><strong>User-Configured Destinations:</strong> Phone numbers (via your mobile carrier's SMS network) or HTTP/HTTPS webhook URLs that you explicitly enter in your rules.</li>
                     <li><strong>PayU Payments:</strong> Processes subscription checkout securely. See <a href="https://payu.in/privacy-policy" target="_blank" rel="noopener noreferrer">PayU Privacy Policy</a>.</li>
                     <li><strong>Cloudflare Workers:</strong> Serverless backend used to generate PayU SHA-512 transaction hashes and optionally store subscription activation status (<code>txnid</code>, email, name, amount, expiry). See <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a>.</li>
-                    <li><strong>GitHub (raw.githubusercontent.com):</strong> Serves static <code>version.json</code> update metadata over HTTPS. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Privacy Statement</a>.</li>
+                    
                 </ul>
 
                 <h2>7. Data Security &amp; Backup</h2>
                 <ul>
                     <li>SMS history, forwarding rules, and saved user preferences are stored inside Android's app-private sandbox storage.</li>
-                    <li>Subscription payment requests to Cloudflare Workers, PayU, and version checks use HTTPS encryption in transit. For webhook forwarding rules, we strongly recommend configuring <strong>HTTPS</strong> URLs so forwarded SMS payloads are encrypted in transit.</li>
-                    <li>Android Auto Backup is enabled by default in the app manifest (<code>android:allowBackup="true"</code>); depending on your Android device settings, your OS may back up local app preferences and database data to your own Google account.</li>
+                    <li>Subscription payment requests to Cloudflare Workers and PayU use HTTPS encryption in transit. For webhook forwarding rules, we strongly recommend configuring <strong>HTTPS</strong> URLs so forwarded SMS payloads are encrypted in transit.</li>
+                    <li>Android Auto Backup is disabled in the app manifest (<code>android:allowBackup="false"</code>) to help prevent unencrypted copies of local SMS history, rules, and saved contact preferences from being backed up automatically.</li>
                 </ul>
 
                 <h2>8. Data Retention &amp; Deletion</h2>
