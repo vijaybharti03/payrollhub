@@ -672,14 +672,15 @@ html[data-theme="dark"] .term-primary {
 
 .sig-preview-wrap img {
     margin-top: 4px;
-    max-width: 100%;
-    height: 58px;
+    width: 100%;
+    height: 60px;
     object-fit: contain;
     background: #FFFFFF;
     border: 1px solid var(--outline-variant);
     border-radius: 8px;
     padding: 4px;
     cursor: pointer;
+    display: block;
 }
 
 .project-pill-row {
@@ -924,13 +925,39 @@ html[data-theme="dark"] .term-primary {
 }
 
 .tx-thumb {
-    margin-top: 8px;
-    max-width: 100%;
-    max-height: 160px;
+    margin-top: 10px;
+    width: 100%;
+    max-height: 320px;
     border-radius: 8px;
     border: 1px solid var(--outline-variant);
+    background: var(--surface-variant);
     cursor: pointer;
-    object-fit: cover;
+    object-fit: contain;
+    display: block;
+}
+
+.tx-sig-wrap {
+    margin-top: 8px;
+}
+
+.tx-sig-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--on-surface-variant);
+    margin-bottom: 4px;
+}
+
+.tx-sig-thumb {
+    width: 100%;
+    min-height: 50px;
+    max-height: 120px;
+    border-radius: 8px;
+    border: 1px solid var(--outline-variant);
+    background: #FFFFFF;
+    padding: 6px;
+    cursor: pointer;
+    object-fit: contain;
+    display: block;
 }
 
 /* ================================================================= */
@@ -1396,13 +1423,61 @@ html[data-theme="dark"] .term-primary {
     border-radius: 10px;
 }
 
-.fullscreen-img {
+.image-modal-backdrop {
+    background: rgba(0, 0, 0, 0.92);
+    padding: 12px;
+}
+
+.image-modal-dialog {
     width: 100%;
-    max-height: 70vh;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    background: transparent;
+    color: #FFFFFF;
+    border-radius: 0;
+    padding: 8px 4px;
+    box-shadow: none;
+}
+
+.image-modal-dialog .dialog-head-row {
+    flex-shrink: 0;
+    padding: 4px 8px 10px;
+}
+
+.image-modal-dialog .dialog-title {
+    color: #FFFFFF;
+}
+
+.image-modal-dialog .icon-close {
+    color: #FFFFFF;
+    font-size: 28px;
+    width: 40px;
+    height: 40px;
+}
+
+.image-modal-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+
+.fullscreen-img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
     object-fit: contain;
-    margin-top: 10px;
     border-radius: 8px;
+    background: transparent;
+}
+
+.fullscreen-img.is-signature {
     background: #FFFFFF;
+    padding: 12px;
 }
 
 /* Payslip Paper (Form-V & Normal Print Layout) */

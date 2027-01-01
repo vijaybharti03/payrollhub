@@ -381,6 +381,7 @@ function openImagePreview(title, src) {
     if (!isSafeImageUrl(src)) return;
     const modalImg = $("imageModalImg");
     modalImg.referrerPolicy = "no-referrer";
+    modalImg.classList.toggle("is-signature", /signature/i.test(String(title || "")));
     $("imageModalTitle").textContent = title;
     modalImg.src = src;
     $("imageModal").classList.remove("hidden");
@@ -916,7 +917,7 @@ function renderAdvances() {
             ? `<img class="tx-thumb" data-tx-fb="${txThumbFallbacks.push(imgCandidates) - 1}" data-preview-title="Attachment Photo" data-preview-idx="${idx}" alt="Attachment" loading="lazy" referrerpolicy="no-referrer">`
             : "";
         const sigHtml = sigCandidates.length
-            ? `<img class="tx-thumb" data-tx-fb="${txThumbFallbacks.push(sigCandidates) - 1}" data-preview-title="Worker Signature" data-preview-idx="${idx}" alt="Signature" loading="lazy" referrerpolicy="no-referrer">`
+            ? `<div class="tx-sig-wrap"><div class="tx-sig-label">Worker Signature:</div><img class="tx-sig-thumb" data-tx-fb="${txThumbFallbacks.push(sigCandidates) - 1}" data-preview-title="Worker Signature" data-preview-idx="${idx}" alt="Signature" loading="lazy" referrerpolicy="no-referrer"></div>`
             : "";
 
         return `
@@ -943,7 +944,10 @@ function renderAdvances() {
     listEl.querySelectorAll("img[data-tx-fb]").forEach((imgEl) => {
         const idx = parseInt(imgEl.getAttribute("data-tx-fb"), 10);
         const candidates = txThumbFallbacks[idx] || [];
-        applyImageWithFallback(imgEl, candidates, null, null);
+        applyImageWithFallback(imgEl, candidates, null, () => {
+            const sigWrap = imgEl.closest(".tx-sig-wrap");
+            if (sigWrap) sigWrap.classList.add("hidden");
+        });
     });
 }
 
@@ -1782,10 +1786,13 @@ $("profSignatureImg").addEventListener("click", () => {
     if (img.src) openImagePreview("Worker Signature", img.src);
 });
 $("advancesList").addEventListener("click", (e) => {
-    const img = e.target.closest(".tx-thumb");
+    const img = e.target.closest(".tx-thumb, .tx-sig-thumb");
     if (img && img.src) openImagePreview(img.dataset.previewTitle || "Preview", img.src);
 });
 $("closeImageModalBtn").addEventListener("click", () => closeModal("imageModal"));
+$("imageModalStage").addEventListener("click", (e) => {
+    if (e.target === $("imageModalStage")) closeModal("imageModal");
+});
 
 // Advance Month/Year Filter Dialog
 $("openAdvanceFilterBtn").addEventListener("click", () => {

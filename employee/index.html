@@ -491,13 +491,15 @@
     <!-- ================================================================ -->
     <!-- DIALOG: IMAGE FULLSCREEN PREVIEW                                 -->
     <!-- ================================================================ -->
-    <div id="imageModal" class="dialog-backdrop hidden no-print" role="dialog" aria-modal="true">
-        <div class="m3-dialog dialog-sm">
+    <div id="imageModal" class="dialog-backdrop image-modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+        <div class="m3-dialog image-modal-dialog">
             <div class="dialog-head-row">
                 <h3 id="imageModalTitle" class="dialog-title">Preview</h3>
                 <button type="button" id="closeImageModalBtn" class="icon-close" aria-label="Close">&times;</button>
             </div>
-            <img id="imageModalImg" class="fullscreen-img" alt="Preview" referrerpolicy="no-referrer">
+            <div class="image-modal-stage" id="imageModalStage">
+                <img id="imageModalImg" class="fullscreen-img" alt="Preview" referrerpolicy="no-referrer">
+            </div>
         </div>
     </div>
 
