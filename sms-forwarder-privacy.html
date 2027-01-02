@@ -258,7 +258,7 @@
                     <ul>
                         <li><strong>On-Device SMS Processing:</strong> Incoming SMS messages are read and filtered strictly on your device using rules you create. Jay Internet Center does <strong>not</strong> upload, read, store, or sell your SMS messages on our own servers.</li>
                         <li><strong>User-Controlled Destinations:</strong> Matching SMS messages are forwarded only to the phone numbers (via SMS) or HTTP/HTTPS webhook URLs that you explicitly configure in your forwarding rules.</li>
-                        <li><strong>Subscription Payments:</strong> Automated SMS forwarding requires an active monthly subscription (&#8377;100/month); your name, email, phone number, and transaction ID are processed through PayU and our secure Cloudflare Worker hash/verification endpoint solely to complete and verify payment.</li>
+                        <li><strong>Google Play Billing Subscriptions:</strong> Automated SMS forwarding requires an active monthly subscription managed directly by <strong>Google Play Billing</strong>. The app does not collect your name, email address, phone number, card details, or UPI credentials.</li>
                         <li><strong>No Advertising or Tracking SDKs:</strong> SMS Forwarder does not integrate Google AdMob, advertising IDs, or third-party analytics/tracking SDKs.</li>
                         <li><strong>Full Local Control:</strong> You can disable forwarding anytime, clear your forwarded message history in Settings, or uninstall the app to remove all locally stored rules and logs.</li>
                     </ul>
@@ -320,14 +320,13 @@
                     <strong>Important:</strong> SMS message contents are never transmitted to Jay Internet Center servers, advertisers, or analytics providers. You are responsible for ensuring that you have authorization and trust in any destination phone number or webhook URL you configure.
                 </div>
 
-                <h3>B. Subscription &amp; Payment Information</h3>
+                <h3>B. Subscription &amp; Google Play Billing</h3>
                 <p>
-                    SMS Forwarder requires an active monthly subscription (&#8377;100 / 30 days) for message forwarding. When you voluntarily initiate a payment inside Settings:
+                    SMS Forwarder requires an active monthly subscription (product ID: <code>sms_forwarder_monthly</code>) for message forwarding. Subscriptions are processed directly through <strong>Google Play Billing</strong>:
                 </p>
                 <ul>
-                    <li><strong>User-Entered Details:</strong> Full name, email address, and phone number (saved locally in private <code>SharedPreferences</code> for your convenience and pre-fill).</li>
-                    <li><strong>Transaction Metadata:</strong> Generated transaction ID (<code>txnid</code>), amount, product info, payment status, and subscription expiry timestamp.</li>
-                    <li><strong>Payment Processing:</strong> Transaction details (name, email, amount, product info, and <code>txnid</code>) are sent over HTTPS to our serverless Cloudflare Worker endpoint solely to generate/verify the PayU SHA-512 hash and record subscription activation status. Checkout (including phone number and chosen payment method such as UPI, card, or net banking) is handled directly by <strong>PayU</strong>. We do <strong>not</strong> receive or store card numbers, CVVs, UPI PINs, or bank passwords.</li>
+                    <li><strong>Payment Details:</strong> Payment methods, billing address, receipts, and renewals are handled exclusively by Google Play. The app does not ask for or collect your name, email address, phone number, card number, CVV, or UPI PIN.</li>
+                    <li><strong>Entitlement Verification:</strong> Only Google Play's subscription status and purchase token are cached locally in private <code>SharedPreferences</code> to verify active access and restore your subscription.</li>
                 </ul>
 
                 <h3>C. App Preferences</h3>
@@ -364,7 +363,7 @@
                             </tr>
                             <tr>
                                 <td><code>INTERNET</code></td>
-                                <td>Send matching messages to user-configured HTTP/HTTPS webhook URLs and process PayU subscription checkout &amp; hash verification over HTTPS.</td>
+                                <td>Send matching messages to user-configured HTTP/HTTPS webhook URLs.</td>
                             </tr>
                             <tr>
                                 <td><code>RECEIVE_BOOT_COMPLETED</code></td>
@@ -384,7 +383,7 @@
                     <li>Filter incoming SMS messages locally against your forwarding and exclusion rules.</li>
                     <li>Forward matching messages solely to the SMS number or webhook URL you configure.</li>
                     <li>Display forwarding logs and rule status inside the app's Dashboard and History screens.</li>
-                    <li>Process and verify your monthly subscription via PayU and our Cloudflare Worker endpoint.</li>
+                    <li>Verify and restore your active monthly subscription via Google Play Billing.</li>
                     <li>Apply your local service, boot, and theme preferences.</li>
                 </ul>
 
@@ -394,23 +393,22 @@
                 </p>
                 <ul>
                     <li><strong>User-Configured Destinations:</strong> Phone numbers (via your mobile carrier's SMS network) or HTTP/HTTPS webhook URLs that you explicitly enter in your rules.</li>
-                    <li><strong>PayU Payments:</strong> Processes subscription checkout securely. See <a href="https://payu.in/privacy-policy" target="_blank" rel="noopener noreferrer">PayU Privacy Policy</a>.</li>
-                    <li><strong>Cloudflare Workers:</strong> Serverless backend used to generate PayU SHA-512 transaction hashes and optionally store subscription activation status (<code>txnid</code>, email, name, amount, expiry). See <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a>.</li>
+                    <li><strong>Google Play Billing:</strong> Processes subscription purchases, renewals, cancellations, and restores directly through Google Play. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.</li>
                     
                 </ul>
 
                 <h2>7. Data Security &amp; Backup</h2>
                 <ul>
                     <li>SMS history, forwarding rules, and saved user preferences are stored inside Android's app-private sandbox storage.</li>
-                    <li>Subscription payment requests to Cloudflare Workers and PayU use HTTPS encryption in transit. For webhook forwarding rules, we strongly recommend configuring <strong>HTTPS</strong> URLs so forwarded SMS payloads are encrypted in transit.</li>
+                    <li>Subscription verification with Google Play Billing uses Google Play&#39;s encrypted transport. For webhook forwarding rules, we strongly recommend configuring <strong>HTTPS</strong> URLs so forwarded SMS payloads are encrypted in transit.</li>
                     <li>Android Auto Backup is disabled in the app manifest (<code>android:allowBackup="false"</code>) to help prevent unencrypted copies of local SMS history, rules, and saved contact preferences from being backed up automatically.</li>
                 </ul>
 
                 <h2>8. Data Retention &amp; Deletion</h2>
                 <ul>
                     <li><strong>Clear SMS Forwarding History In-App:</strong> Open <strong>Settings &gt; Clear History</strong> inside the app to permanently delete all locally logged forwarded messages.</li>
-                    <li><strong>Delete All Local Data &amp; Rules:</strong> Go to Android <strong>Settings &gt; Apps &gt; SMS Forwarder &gt; Storage &gt; Clear Data</strong>, or uninstall the app, to delete all rules, history logs, and locally saved name, email, phone, and subscription preferences.</li>
-                    <li><strong>Request Server / Payment Record Deletion:</strong> To request deletion of subscription verification records (name, email, transaction ID) associated with your payment, email <a href="mailto:jaykumarbharti123@gmail.com">jaykumarbharti123@gmail.com</a> or call <a href="tel:+918839705241">+91 8839705241</a> with your transaction ID and email address. We will process verified requests promptly, subject to statutory financial and tax record retention obligations under Indian law.</li>
+                    <li><strong>Delete All Local Data &amp; Rules:</strong> Go to Android <strong>Settings &gt; Apps &gt; SMS Forwarder &gt; Storage &gt; Clear Data</strong>, or uninstall the app, to delete all rules, history logs, and locally cached subscription preferences.</li>
+                    <li><strong>Manage Subscriptions &amp; Play Billing Records:</strong> You can cancel or manage your subscription anytime under <strong>Google Play &gt; Payments &amp; subscriptions</strong>. For privacy inquiries or deletion requests, email <a href="mailto:jaykumarbharti123@gmail.com">jaykumarbharti123@gmail.com</a> or call <a href="tel:+918839705241">+91 8839705241</a>.</li>
                 </ul>
 
                 <h2>9. Children's Privacy</h2>
