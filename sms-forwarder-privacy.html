@@ -256,7 +256,7 @@
                 <div class="legal-card app-highlight-card">
                     <h3>At a Glance: SMS Forwarder Privacy Summary</h3>
                     <ul>
-                        <li><strong>On-Device SMS Processing:</strong> Incoming SMS messages are read and filtered strictly on your device using rules you create. Jay Internet Center does <strong>not</strong> upload, read, store, or sell your SMS messages on our own servers.</li>
+                        <li><strong>On-Device SMS Processing &amp; Prominent Disclosure:</strong> Before requesting SMS permissions, the app displays an in-app disclosure explaining why access is required. Incoming SMS messages are processed strictly on your device using rules you create (the app does not read your SMS inbox). Jay Internet Center does <strong>not</strong> upload, read, store, or sell your SMS messages on our own servers.</li>
                         <li><strong>User-Controlled Destinations:</strong> Matching SMS messages are forwarded only to the phone numbers (via SMS) or HTTP/HTTPS webhook URLs that you explicitly configure in your forwarding rules.</li>
                         <li><strong>Google Play Billing Subscriptions:</strong> Automated SMS forwarding requires an active monthly subscription managed directly by <strong>Google Play Billing</strong>. The app does not collect your name, email address, phone number, card details, or UPI credentials.</li>
                         <li><strong>No Advertising or Tracking SDKs:</strong> SMS Forwarder does not integrate Google AdMob, advertising IDs, or third-party analytics/tracking SDKs.</li>
@@ -352,10 +352,6 @@
                             <tr>
                                 <td><code>RECEIVE_SMS</code></td>
                                 <td>Detect incoming SMS messages in real time so matching user-defined forwarding rules can run automatically.</td>
-                            </tr>
-                            <tr>
-                                <td><code>READ_SMS</code></td>
-                                <td>Read SMS message details required to evaluate sender/keyword filters, exclusion rules, and templates.</td>
                             </tr>
                             <tr>
                                 <td><code>SEND_SMS</code></td>
